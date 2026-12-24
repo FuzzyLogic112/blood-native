@@ -11,6 +11,7 @@ export { fake }
 export const wait = (ms) => new Promise((done) => setTimeout(done, ms))
 
 export const files = new Map()
+export const fileFaults = { write: null, move: null }
 
 const packages = {
   'expo-file-system': {
@@ -26,7 +27,20 @@ const packages = {
         return files.get(this.path)
       }
       write(text) {
+        if (fileFaults.write?.(this.path, text)) {
+          files.set(this.path, text.slice(0, 5))
+          throw new Error('Interrupted write')
+        }
         files.set(this.path, text)
+      }
+      moveSync(destination, { overwrite = false } = {}) {
+        if (!this.exists) throw new Error('Missing file')
+        if (destination.exists && !overwrite) throw new Error('Destination exists')
+        if (overwrite) files.delete(destination.path)
+        if (fileFaults.move?.(this.path, destination.path)) throw new Error('Interrupted move')
+        files.set(destination.path, files.get(this.path))
+        files.delete(this.path)
+        this.path = destination.path
       }
     },
   },
