@@ -51,16 +51,29 @@ const services: Record<string, Method> = {
     const body = document.createElement('p')
     body.textContent = message
     box.append(heading, body)
+    const pick = (index: number): void => {
+      removeEventListener('keydown', key, true)
+      box.remove()
+      answer(true, index, choices[index][0])
+    }
+    const leave = (event: Event): void => {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      const index = choices.findIndex(([, style]: [string, string]) => style === 'cancel')
+      if (index >= 0) pick(index)
+    }
+    const key = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') leave(event)
+    }
     choices.forEach(([label, style]: [string, string], index: number) => {
       const button = document.createElement('button')
       button.textContent = label
       button.className = `bn-${style}`
-      button.onclick = () => {
-        box.remove()
-        answer(true, index, label)
-      }
+      button.onclick = () => pick(index)
       box.append(button)
     })
+    box.addEventListener('cancel', leave)
+    addEventListener('keydown', key, true)
     document.getElementById('app')!.append(box)
     box.showModal()
   },
