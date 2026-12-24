@@ -1,0 +1,261 @@
+namespace app
+
+const ADJECTIVES: [str; 25] = ["pretty", "large", "big", "small", "tall", "short", "long", "handsome", "plain", "quaint", "clean", "elegant", "easy", "angry", "crazy", "helpful", "mushy", "odd", "unsightly", "adorable", "important", "inexpensive", "cheap", "expensive", "fancy"]
+const COLORS: [str; 11] = ["red", "yellow", "blue", "green", "pink", "brown", "purple", "brown", "white", "black", "orange"]
+const NOUNS: [str; 13] = ["table", "chair", "house", "bbq", "desk", "car", "pony", "cookie", "sandwich", "burger", "pizza", "mouse", "keyboard"]
+
+@derive(Eq, std.Json)
+pub struct Row { id: u64 = 0, label: str = "" }
+
+@derive(Eq, Copy, std.Json)
+pub struct Hit { at: u64 = 0, score: i64 = 0 }
+
+@derive(Eq, std.Json)
+pub struct State {
+    step: u64 = 0
+    scene: u64 = 0
+    rows: Vec<Row> = []
+    selected: u64 = 0
+    next: u64 = 1
+    seed: u64 = 7
+    long: bool = false
+    across: u64 = 20
+    rings: Vec<u64> = []
+    tick: u64 = 0
+    names: Vec<str> = []
+    query: str = ""
+    hits: Vec<Hit> = []
+    found: u64 = 0
+    counts: Vec<u64> = []
+}
+
+@derive(Eq)
+pub enum Msg {
+    Op(u32, u64)
+    Select(u64)
+    Remove(u64)
+}
+
+pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
+    match move msg {
+        .Op(code, n) => {
+            s.step += 1
+            s.run(code, n)
+        }
+        .Select(id) => s.selected = id
+        .Remove(id) => s.rows.retain { r => r.id != id }
+    }
+}
+
+fn State.random(mut s: State, max: u64) -> u64 {
+    s.seed = (s.seed * 1103515245 + 12345) & 0x7FFF_FFFF
+    (s.seed >> 8) % max
+}
+
+fn State.name(mut s: State) -> str {
+    let a = s.random(25)
+    let c = s.random(11)
+    let n = s.random(13)
+    "${ADJECTIVES[a]} ${COLORS[c]} ${NOUNS[n]}"
+}
+
+fn State.build(mut s: State, count: u64) {
+    for _ in 0..count {
+        let label = s.name()
+        s.rows.push(Row { id: s.next, label: move label })
+        s.next += 1
+    }
+}
+
+const PHRASE: str = "small red table"
+
+fn State.run(mut s: State, code: u32, n: u64) {
+    match code {
+        1 => {
+            s.scene = 0
+            s.selected = 0
+            s.rows.clear()
+            s.build(n)
+        }
+        2 => s.build(n)
+        3 => {
+            let i: u64 = 0
+            while i < s.rows.len() {
+                s.rows[i].label.push(" !!!")
+                i += 10
+            }
+        }
+        4 => s.selected = s.rows[n].id
+        5 => {
+            let last = s.rows.len() - 2
+            let a = s.rows[1].clone()
+            let b = std.mem.replace(mut s.rows[last], move a)
+            s.rows[1] = move b
+        }
+        6 => {
+            let id = s.rows[n].id
+            s.rows.retain { r => r.id != id }
+        }
+        7 => {
+            s.rows.clear()
+            s.selected = 0
+        }
+        8 => {
+            s.scene = 1
+            s.rings.clear()
+            let down = n / s.across
+            for i in 0..n {
+                let x = apart(i % s.across * 2, s.across)
+                let y = apart(i / s.across * 2, down)
+                s.rings.push(root(x * x + y * y))
+            }
+        }
+        9 => s.tick += 1
+        10 => {
+            s.scene = 2
+            s.names.clear()
+            for _ in 0..n {
+                let name = s.name()
+                s.names.push(move name)
+            }
+            s.query = ""
+            s.search()
+        }
+        11 => {
+            s.query = PHRASE[0..n].clone()
+            s.search()
+        }
+        12 => {
+            s.scene = 3
+            s.counts = []
+            for _ in 0..n { s.counts.push(0) }
+        }
+        13 => { for i in 0..s.counts.len() { s.counts[i] += 1 } }
+        14 => s.across = n
+        16 => s.long = n != 0
+        _ => {}
+    }
+}
+
+fn apart(a: u64, b: u64) -> u64 { if a > b { a - b } else { b - a } }
+
+fn root(n: u64) -> u64 {
+    let r: u64 = 0
+    while (r + 1) * (r + 1) <= n { r += 1 }
+    r
+}
+
+fn score(name: str, query: str) -> i64 {
+    let at: u64 = 0
+    let total: i64 = 0
+    let run: i64 = 0
+    for i in 0..name.len() {
+        if at == query.len() { break }
+        if name.byte(i) == query.byte(at) {
+            run += 1
+            total += run * 2
+            if i == 0 || name.byte(i - 1) == ' ' { total += 8 }
+            at += 1
+        } else {
+            run = 0
+        }
+    }
+    if at == query.len() { total * 10 - name.len().to_i64() + 1000 } else { 0 }
+}
+
+fn State.search(mut s: State) {
+    let hits: Vec<Hit> = []
+    for i in 0..s.names.len() {
+        let points = score(s.names[i], s.query)
+        if points > 0 { hits.push(Hit { at: i, score: points }) }
+    }
+    hits.sort_by { a, b => if a.score > b.score || a.score == b.score && a.at < b.at { std.Ordering.Less } else { std.Ordering.Greater } }
+    s.found = hits.len()
+    if hits.len() > 20 { hits = hits.slice(0, 20) }
+    s.hits = move hits
+}
+
+const PAGE: native.Style = native.Style { flex: 1.0, background: native.WHITE }
+const ROW: native.Style = native.Style { padding_x: 16.0, height: TALL, gap: 12.0, background: native.WHITE }
+const PICKED: native.Style = native.Style { padding_x: 16.0, height: TALL, gap: 12.0, background: native.rgb(0xF8D7DC) }
+const ID: native.Style = native.Style { width: 64.0, font_size: 17.0, color: native.rgb(0x8A7478) }
+const PICK: native.Style = native.Style { flex: 1.0 }
+const LABEL: native.Style = native.Style { font_size: 17.0, color: native.rgb(0x16090C) }
+const REMOVE: native.Style = native.Style { font_size: 17.0, color: native.rgb(0xC4122F) }
+const COUNT: native.Style = native.Style { font_size: 17.0, weight: .Bold, color: native.rgb(0xC4122F) }
+const NAME: native.Style = native.Style { flex: 1.0, font_size: 17.0, color: native.rgb(0x16090C) }
+const TALL: f32 = 44.0
+
+const TONES: [u32; 32] = [0xE8233F, 0xE6233F, 0xE0223D, 0xD7213B, 0xCA1F38, 0xBA1E34, 0xA81C30, 0x95192B, 0x811726, 0x6D1522, 0x5A121D, 0x481019, 0x380F15, 0x2B0D12, 0x220C10, 0x1C0B0E, 0x1A0B0E, 0x1C0B0E, 0x220C10, 0x2B0D12, 0x380F15, 0x481019, 0x5A121D, 0x6D1522, 0x811726, 0x95192B, 0xA81C30, 0xBA1E34, 0xCA1F38, 0xD7213B, 0xE0223D, 0xE6233F]
+
+pub fn draw(s: State, mut v: native.View<Msg>) {
+    v.call("op", "bench", "next", "[${s.step}]") { move r => .Op(r.status, std.num.parse_u64(r.body) catch { _ => 0 }) }
+    if s.scene == 0 { table(s, mut v) } else if s.scene == 1 { grid(s, mut v) } else if s.scene == 2 { found(s, mut v) } else { counts(s, mut v) }
+}
+
+fn table(s: State, mut v: native.View<Msg>) {
+    if s.long {
+        v.list("long", s.rows.len(), TALL, PAGE) { v, i => line(s.rows[i], s.selected, mut v) }
+    } else {
+        v.scroll("table", PAGE) { v => for i in 0..s.rows.len() { line(s.rows[i], s.selected, mut v) } }
+    }
+}
+
+fn line(r: Row, selected: u64, mut v: native.View<Msg>) {
+    v.row("${r.id}", if r.id == selected { PICKED } else { ROW }) { v =>
+        v.text("id", "${r.id}", ID)
+        v.col("pick", PICK) { v =>
+            v.on_press(.Select(r.id))
+            v.text("label", r.label, LABEL)
+        }
+        v.button("remove", "×", .Remove(r.id), REMOVE)
+    }
+}
+
+fn grid(s: State, mut v: native.View<Msg>) {
+    let size = v.env.width / s.across.to_f32()
+    let from = 32 - s.tick % 32
+    v.col("grid", PAGE) { v =>
+        for i in 0..s.rings.len() {
+            let tone = TONES[(s.rings[i] + from) % 32]
+            v.space("$i", native.Style { position: .Absolute, left: (i % s.across).to_f32() * size, top: (i / s.across).to_f32() * size, width: size, height: size, background: native.rgb(tone) })
+        }
+    }
+}
+
+const DARK: native.Style = native.Style { flex: 1.0, padding_top: 70.0, background: native.rgb(0x0C0607) }
+const FIELD: native.Style = native.Style { margin_x: 20.0, padding_x: 18.0, height: 60.0, radius: 16.0, gap: 2.0, background: native.rgb(0x2A1519) }
+const QUERY: native.Style = native.Style { font_size: 24.0, weight: .Semibold, color: native.rgb(0xFBE9EB) }
+const CARET: native.Style = native.Style { width: 2.0, height: 28.0, background: native.rgb(0xE8233F) }
+const FOUND: native.Style = native.Style { font_size: 15.0, color: native.rgb(0xB9A7AB), padding_x: 22.0, padding_top: 14.0, padding_bottom: 8.0 }
+const HIT: native.Style = native.Style { padding_x: 22.0, height: 44.0, gap: 12.0, background: native.rgb(0x0C0607) }
+const PLACE: native.Style = native.Style { width: 64.0, font_size: 17.0, color: native.rgb(0x8E7F83) }
+const MATCH: native.Style = native.Style { flex: 1.0, font_size: 17.0, color: native.rgb(0xFBE9EB) }
+
+fn found(s: State, mut v: native.View<Msg>) {
+    v.col("search", DARK) { v =>
+        v.row("field", FIELD) { v =>
+            v.text("query", s.query, QUERY)
+            v.space("caret", CARET)
+        }
+        v.text("found", "${s.found} of ${s.names.len()} names", FOUND)
+        for i in 0..s.hits.len() {
+            let at = s.hits[i].at
+            v.row("$i", HIT) { v =>
+                v.text("at", "${at + 1}", PLACE)
+                v.text("name", s.names[at], MATCH)
+            }
+        }
+    }
+}
+
+fn counts(s: State, mut v: native.View<Msg>) {
+    v.scroll("list", PAGE) { v =>
+        for i in 0..s.counts.len() {
+            v.row("$i", ROW) { v =>
+                v.text("name", "Row $i", NAME)
+                v.text("count", "${s.counts[i]}", COUNT)
+            }
+        }
+    }
+}
