@@ -28,6 +28,7 @@ export interface Shape {
 const owner = new WeakMap<Element, Node>()
 const BAR = 44
 const LARGE = 52
+const PRESS_KEYS = ['Enter', ' ']
 
 const KEYBOARDS: Record<string, string> = {
   'email-address': 'email',
@@ -42,6 +43,7 @@ export class DomFabric {
   private send: Send = () => {}
   private animation: Props | null = null
   private held: Node | null = null
+  private keyed: Node | null = null
   private quiet = true
 
   constructor(
@@ -54,6 +56,11 @@ export class DomFabric {
     addEventListener('pointerup', touch('topTouchEnd'))
     addEventListener('pointercancel', touch('topTouchCancel'))
     addEventListener('resize', () => this.measure())
+    root.addEventListener('keydown', (event) => this.key(event))
+    addEventListener('keyup', (event) => {
+      if (PRESS_KEYS.includes(event.key)) this.touchKeyed('topTouchEnd')
+    })
+    root.addEventListener('focusout', () => this.touchKeyed('topTouchCancel'))
   }
 
   registerEventHandler(send: Send): void {
@@ -136,6 +143,7 @@ export class DomFabric {
     else if (family.view === 'RNSScreen') this.screen(node, element)
     else if (family.view === 'RNSScreenStackHeaderConfig') this.header(node, element)
     else this.arrange(family.inner ?? element, node.children.map((child) => this.show(child)), family.view)
+    if (family.view === 'RNSScreenStack') node.children.forEach((child, at) => (child.family.element!.inert = at < node.children.length - 1))
     family.shown = node
     return element
   }
@@ -257,6 +265,8 @@ export class DomFabric {
     }
     const role = props.accessibilityRole
     if (role) element.setAttribute('role', role === 'header' ? 'heading' : role)
+    if (pressable(props)) element.tabIndex = 0
+    else element.removeAttribute('tabindex')
     if (props.accessibilityLabel) element.setAttribute('aria-label', props.accessibilityLabel)
     for (const key of Object.keys(family.style)) if (!(key in next)) put(element, key, '')
     for (const [key, value] of Object.entries(next)) if (family.style[key] !== value) put(element, key, value)
@@ -340,6 +350,27 @@ export class DomFabric {
     const zoom = from.width / this.root.offsetWidth || 1
     const pageX = (event.clientX - from.x) / zoom
     const pageY = (event.clientY - from.y) / zoom
+    this.touched(node, type, pageX, pageY)
+  }
+
+  private key(event: KeyboardEvent): void {
+    const node = owner.get(event.target as Element)
+    if (!node || !pressable(node.props) || !PRESS_KEYS.includes(event.key)) return
+    event.preventDefault()
+    if (event.repeat || this.keyed || this.held) return
+    this.keyed = node
+    this.touchKeyed('topTouchStart')
+  }
+
+  private touchKeyed(type: string): void {
+    const node = this.keyed
+    if (!node) return
+    if (type !== 'topTouchStart') this.keyed = null
+    const [x, y, width, height] = this.getBoundingClientRect(node)
+    this.touched(node, type, x + width / 2, y + height / 2)
+  }
+
+  private touched(node: Node, type: string, pageX: number, pageY: number): void {
     this.send(node.family.handle, type, { pageX, pageY, identifier: 0, touches: [], changedTouches: [{ pageX, pageY, identifier: 0 }] })
   }
 
@@ -377,6 +408,8 @@ export class DomFabric {
     }
   }
 }
+
+const pressable = (props: Props): boolean => props.accessible === true && props.collapsable === false
 
 function merge(before: Props, change: Props): Props {
   const out = { ...before }
