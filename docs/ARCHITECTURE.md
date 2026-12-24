@@ -88,6 +88,7 @@ Breaking one of these breaks the design.
 - **The words are a contract.** `blood/native/wire.blood` and `src/host.ts` list the same operations with the same numbers. `testing.blood` reads them too.
 - **View and prop names are React Native's.** They live in `names.blood`, which `npm run names` writes from one list in `scripts/names.mts`.
 - **Versions follow the Expo SDK.** `npx expo install --check` is the authority.
+- **What Node runs inside an app is JavaScript:** `bin`, `tools`, `metro.js` and `app.plugin.js`. Node refuses TypeScript in `node_modules`, and nothing here would show it, because in this repository the package is a link. Tests and scripts are never shipped, so they are TypeScript.
 - **An event handle must be held.** Fabric keeps a view's handle weakly. The host holds one per node, or taps stop after a garbage collection.
 
 ## What Blood means here
