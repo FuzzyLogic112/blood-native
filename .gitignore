@@ -20,7 +20,7 @@ expo-env.d.ts
 /template/android/
 /template/package-lock.json
 
-# copied in by scripts/pack.mjs
+# copied in by scripts/pack.mts
 /packages/blood-native/blood/
 /packages/blood-native/template/
 /packages/blood-native/web/runtime.js

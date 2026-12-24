@@ -6,7 +6,7 @@ Thanks for looking inside. The project is young, so a short issue before a big c
 
 You need:
 
-- Node 22.13, 24.3 or newer.
+- Node 22.18, 24.3 or newer.
 - [Blood](https://blood-lang.org) 0.0.20.
 - A clang that can write WebAssembly: `brew install llvm lld` on a Mac, `sudo apt-get install clang lld` on Ubuntu, or the NDK from Android Studio.
 - `brew install binaryen`, if you want hot reload to be faster.

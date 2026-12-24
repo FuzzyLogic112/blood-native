@@ -9,8 +9,8 @@
     "blood-native": "bin/blood-native.mjs"
   },
   "scripts": {
-    "prepack": "node ../../scripts/pack.mjs",
-    "postpack": "node ../../scripts/pack.mjs clean"
+    "prepack": "node ../../scripts/pack.mts",
+    "postpack": "node ../../scripts/pack.mts clean"
   },
   "files": [
     "src",

@@ -9,7 +9,7 @@ Two packages belong to a release, with one version number:
 
 `npx blood-native new` doesn't need the second one: the template is inside the library's package too.
 
-`npm pack` in `packages/blood-native` copies the Blood sources, the template, the licence and the README into the package and removes them again. `scripts/pack.mjs` does it.
+`npm pack` in `packages/blood-native` copies the Blood sources, the template, the licence and the README into the package and removes them again. `scripts/pack.mts` does it.
 
 ## Once
 

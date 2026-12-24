@@ -7,10 +7,10 @@ import { runTests } from '../packages/blood-native/tools/test.mjs'
 const PAGES = ['README.md', 'packages/blood-native/README.md', 'docs/GUIDE.md', 'template/AGENTS.md']
 const work = join(repository, '.build/docs')
 
-export function readPage(text) {
+export function readPage(text: string) {
   const setup = /<!-- blood\n([^]*?)\n-->/.exec(text)?.[1] ?? ''
-  const apps = []
-  const pieces = []
+  const apps: string[] = []
+  const pieces: string[] = []
   for (const [, code] of text.matchAll(/^```blood\n([^]*?)^```$/gm)) {
     if (code.includes('pub struct State')) apps.push(code)
     else pieces.push(code)
@@ -18,7 +18,7 @@ export function readPage(text) {
   return { setup: setup || (apps[0] ?? ''), apps, pieces }
 }
 
-function assemble(setup, pieces) {
+function assemble(setup: string, pieces: string[]) {
   const parts = [setup]
   pieces.forEach((code, index) => {
     if (/^(pub |priv |const |test |@|enum |struct )/m.test(code)) parts.push(code)
@@ -28,7 +28,7 @@ function assemble(setup, pieces) {
   return parts.join('\n\n')
 }
 
-async function check(name, source) {
+async function check(name: string, source: string) {
   const root = join(work, name)
   rmSync(root, { recursive: true, force: true })
   mkdirSync(join(root, 'src'), { recursive: true })
@@ -52,7 +52,7 @@ for (const page of PAGES) {
       await check(name, source)
       console.log(`ok   ${page}, ${label}`)
     } catch (error) {
-      console.log(`bad  ${page}, ${label}\n${error.message}`)
+      console.log(`bad  ${page}, ${label}\n${(error as Error).message}`)
       process.exitCode = 1
     }
   }

@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-const groups = {
+const groups: Record<string, Record<string, string>> = {
   V: {
     VIEW: 'View', ROOT: 'RNCSafeAreaProvider', TEXT: 'Paragraph', SPAN: 'VirtualText', RAW_TEXT: 'RawText', IMAGE: 'Image',
     SCROLL: 'ScrollView', HSCROLL_ANDROID: 'AndroidHorizontalScrollView',
@@ -51,7 +51,7 @@ const groups = {
     .split(/\s+/).map((name) => [name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase(), name])),
 }
 
-const table = []
+const table: string[] = []
 const lines = ['namespace native', '']
 for (const [prefix, entries] of Object.entries(groups)) {
   for (const [id, name] of Object.entries(entries)) {

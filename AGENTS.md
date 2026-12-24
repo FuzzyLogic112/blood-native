@@ -33,7 +33,7 @@ npm run test:host      # the compiled template and examples on a fake Fabric, in
 npm run test:examples  # each app's own tests
 npm run test:docs      # the Blood examples in the docs
 npm run check          # TypeScript
-npm run names          # writes blood/native/names.blood after a change to scripts/names.mjs
+npm run names          # writes blood/native/names.blood after a change to scripts/names.mts
 ```
 
 ## Rules that are easy to get wrong

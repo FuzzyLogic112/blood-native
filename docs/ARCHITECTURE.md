@@ -81,12 +81,12 @@ The JavaScript copy does the same work about 60 times slower. That is why it is 
 
 Breaking one of these breaks the design.
 
-- **React never renders.** The app registers itself with `AppRegistry.registerRunnable`. React components can't be used. Native modules can. Another library's native view needs an entry in `scripts/names.mjs` and a function on `View`.
+- **React never renders.** The app registers itself with `AppRegistry.registerRunnable`. React components can't be used. Native modules can. Another library's native view needs an entry in `scripts/names.mts` and a function on `View`.
 - **At most one commit per step, and none without a change.** A scroll reports many times per second and most of those reports change nothing.
 - **`draw` only reads.** It runs more often than the screen changes.
 - **The host decides nothing.** A new behaviour goes into Blood, where all three engines and the tests get it.
 - **The words are a contract.** `blood/native/wire.blood` and `src/host.ts` list the same operations with the same numbers. `testing.blood` reads them too.
-- **View and prop names are React Native's.** They live in `names.blood`, which `npm run names` writes from one list in `scripts/names.mjs`.
+- **View and prop names are React Native's.** They live in `names.blood`, which `npm run names` writes from one list in `scripts/names.mts`.
 - **Versions follow the Expo SDK.** `npx expo install --check` is the authority.
 - **An event handle must be held.** Fabric keeps a view's handle weakly. The host holds one per node, or taps stop after a garbage collection.
 
