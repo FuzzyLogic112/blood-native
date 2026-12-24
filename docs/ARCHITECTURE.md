@@ -75,7 +75,7 @@ After a change in one of 500 rows, most of the time goes to Fabric, which clones
 
 The JavaScript copy does the same work about 60 times slower. That is why it is only for development and for updates over the air.
 
-`examples/speed` compares the two.
+`examples/speed` and `examples/bench` compare the two.
 
 ## Rules
 
