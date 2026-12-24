@@ -1,0 +1,18 @@
+namespace app
+
+@derive(Copy)
+pub struct Look {
+    pub paper: native.Color
+    pub ink: native.Color
+    pub soft: native.Color
+    pub line: native.Color
+    pub blood: native.Color
+}
+
+pub fn Look.of(dark: bool) -> Look {
+    if dark {
+        Look { paper: native.rgb(0x100B0C), ink: native.rgb(0xF7F1F1), soft: native.rgb(0x9A8D8F), line: native.rgb(0x2A2123), blood: native.rgb(0xFF4A5E) }
+    } else {
+        Look { paper: native.WHITE, ink: native.rgb(0x16090C), soft: native.rgb(0x7A6E71), line: native.rgb(0xECE9EA), blood: native.rgb(0xC4122F) }
+    }
+}

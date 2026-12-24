@@ -1,0 +1,16 @@
+namespace app
+
+test "a tap counts" {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    assert t.text("page/line/count") == "0"
+    t.tap("page/tap")
+    t.tap("page/tap")
+    assert t.text("page/line/count") == "2"
+    assert t.called("haptics", "play") == "[\"light\"]"
+}
+
+test "dark mode changes the page" {
+    let light = native.Test.open<State, Msg>(State {}, draw, on)
+    let dark = native.Test.open_in<State, Msg>(State {}, native.Env { dark: true }, draw, on)
+    assert light.prop("page", "backgroundColor") != dark.prop("page", "backgroundColor")
+}

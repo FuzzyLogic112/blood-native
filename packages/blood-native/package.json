@@ -1,0 +1,52 @@
+{
+  "name": "blood-native",
+  "version": "0.1.0",
+  "description": "Write iOS and Android apps in Blood. Real native views, built and run with Expo.",
+  "license": "MIT",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "bin": {
+    "blood-native": "bin/blood-native.mjs"
+  },
+  "scripts": {
+    "prepack": "node ../../scripts/pack.mjs",
+    "postpack": "node ../../scripts/pack.mjs clean"
+  },
+  "files": [
+    "src",
+    "tools",
+    "bin",
+    "web/page.html",
+    "web/runtime.js",
+    "template",
+    "entry.js",
+    "metro.js",
+    "app.plugin.js",
+    "ios",
+    "android/build.gradle",
+    "android/src",
+    "blood",
+    "expo-module.config.json"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./entry": "./entry.js",
+    "./metro": "./metro.js",
+    "./app.plugin.js": "./app.plugin.js",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "binaryen": "134.0.0"
+  },
+  "peerDependencies": {
+    "expo": "*",
+    "react-native": "*"
+  },
+  "author": "Erkam Yaman",
+  "homepage": "https://github.com/erkamyaman/blood-native",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/erkamyaman/blood-native.git",
+    "directory": "packages/blood-native"
+  }
+}

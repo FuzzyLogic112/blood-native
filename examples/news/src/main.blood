@@ -1,0 +1,143 @@
+namespace app
+
+const API: str = "https://hacker-news.firebaseio.com/v0"
+
+@derive(Eq, std.Json)
+pub struct Story {
+    id: u64 = 0
+    title: str = ""
+    url: str = ""
+    by: str = ""
+    score: u64 = 0
+    descendants: u64 = 0
+}
+
+@derive(std.Json)
+pub struct State {
+    ids: Vec<u64> = []
+    stories: Vec<Story> = []
+    seen: Vec<u64> = []
+    loading: bool = true
+    failed: bool = false
+}
+
+@derive(Eq)
+pub enum Msg {
+    Top(bool, str)
+    Item(bool, str)
+    Pull
+    Open(u64)
+    Share(u64)
+}
+
+pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
+    match move msg {
+        .Top(ok, body) => {
+            s.loading = false
+            let ids = if ok { std.json.decode<Vec<u64>>(body) catch { _ => [] } } else { [] }
+            s.failed = ids.is_empty() && s.ids.is_empty()
+            if !ids.is_empty() {
+                s.ids = move ids
+                s.stories.clear()
+            }
+        }
+        .Item(ok, body) => {
+            if !ok { return }
+            let story = std.json.decode<Story>(body) catch { _ => return }
+            s.stories.push(move story)
+        }
+        .Pull => {
+            s.loading = true
+            s.failed = false
+            cmds.haptic(.Light)
+        }
+        .Open(id) => {
+            if !s.seen.contains(id) { s.seen.push(id) }
+            cmds.open_url(s.link(id))
+        }
+        .Share(id) => {
+            cmds.haptic(.Medium)
+            cmds.share(s.link(id))
+        }
+    }
+}
+
+priv fn State.at(s: State, id: u64) -> i64 {
+    for i in 0..s.stories.len() { if s.stories[i].id == id { return i.to_i64() } }
+    -1
+}
+
+priv fn State.link(s: State, id: u64) -> str {
+    let at = s.at(id)
+    if at >= 0 && s.stories[at.to_u64()].url.len() > 0 { return s.stories[at.to_u64()].url.clone() }
+    "https://news.ycombinator.com/item?id=$id"
+}
+
+pub fn site(url: str) -> str {
+    let from: u64 = if url.starts_with("https://www.") { 12 } else if url.starts_with("https://") { 8 } else if url.starts_with("http://") { 7 } else { return "news.ycombinator.com" }
+    let to = from
+    while to < url.len() && url.byte(to) != '/' { to += 1 }
+    url[from..to].clone()
+}
+
+pub fn draw(s: State, mut v: native.View<Msg>) {
+    let look = Look.of(v.env.dark)
+    v.stack("nav") { v =>
+        v.screen("top", native.Screen { title: "Top stories", large_title: true, background: look.paper, bar: if v.env.platform is .Android { look.paper } else { native.CLEAR } }) { v =>
+            v.refresh("pull", s.loading && !s.ids.is_empty(), look.blood, .Pull) { v =>
+                if s.ids.is_empty() { empty(s, mut v, look) } else { stories(s, mut v, look) }
+            }
+        }
+    }
+    if s.loading { v.fetch("top", native.Request { url: "$API/topstories.json" }) { move r => .Top(r.ok, r.body.clone()) } }
+}
+
+priv fn empty(s: State, mut v: native.View<Msg>, look: Look) {
+    v.scroll("nothing", native.Style { padding: 24.0, gap: 14.0 }) { v =>
+        if s.failed {
+            v.text("title", "No connection", native.Style { font_size: 22.0, weight: .Bold, color: look.ink })
+            v.text("what", "Check your network, then pull down to try again.", native.Style { font_size: 17.0, line_height: 24.0, color: look.soft })
+        } else {
+            for i in 0..8 { waiting(mut v, "$i", look) }
+        }
+    }
+}
+
+priv fn stories(s: State, mut v: native.View<Msg>, look: Look) {
+    let bottom = v.env.bottom + 16.0
+    let from = if v.env.platform is .Android { 4.0 } else { 0.0 }
+    v.list("stories", s.ids.len(), 98.0, native.Style { padding_x: 20.0, padding_top: from, padding_bottom: bottom }) { v, i =>
+        let id = s.ids[i]
+        let at = s.at(id)
+        if at < 0 {
+            waiting(mut v, "wait", look)
+            v.fetch("item", native.Request { url: "$API/item/$id.json" }) { move r => .Item(r.ok, r.body.clone()) }
+        } else {
+            row(s.stories[at.to_u64()], i, s.seen.contains(id), mut v, look)
+        }
+    }
+}
+
+priv fn waiting(mut v: native.View<Msg>, key: str, look: Look) {
+    v.row(key, native.Style { height: 98.0, gap: 10.0, align: .Start, padding_top: 14.0 }) { v =>
+        v.space("rank", native.Style { width: 42.0, height: 26.0, radius: 5.0, background: look.line })
+        v.col("lines", native.Style { flex: 1.0, gap: 9.0 }) { v =>
+            v.space("a", native.Style { height: 17.0, radius: 5.0, background: look.line })
+            v.space("b", native.Style { height: 17.0, width_pct: 62.0, radius: 5.0, background: look.line })
+        }
+    }
+}
+
+priv fn row(story: Story, i: u64, seen: bool, mut v: native.View<Msg>, look: Look) {
+    v.row("story", native.Style { height: 98.0, gap: 10.0, align: .Start, padding_top: 12.0, press_opacity: 0.45 }) { v =>
+        v.on_press(.Open(story.id))
+        v.on_long_press(.Share(story.id))
+        v.role(.Link)
+        let font = v.font(if v.env.platform is .Android { "sans-serif-condensed" } else { "HelveticaNeue-CondensedBold" })
+        v.lines("rank", "${i + 1}", 1, native.Style { width: 42.0, font, weight: .Bold, font_size: 25.0, line_height: 28.0, color: if i < 3 { look.blood } else { look.soft }, tabular: true })
+        v.col("about", native.Style { flex: 1.0, gap: 4.0 }) { v =>
+            v.lines("title", story.title, 2, native.Style { font_size: 17.0, line_height: 22.0, weight: .Medium, color: if seen { look.soft } else { look.ink } })
+            v.lines("meta", "${site(story.url)}, ${story.score} points, ${story.descendants} comments", 1, native.Style { font_size: 14.0, line_height: 19.0, color: look.soft })
+        }
+    }
+}

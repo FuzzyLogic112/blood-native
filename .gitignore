@@ -1,0 +1,41 @@
+node_modules/
+.DS_Store
+*.log
+*.tgz
+
+# Blood and Blood Native
+.blood/
+.blood-native/
+.build/
+workspace.blood
+!/blood/workspace.blood
+
+# Expo
+.expo/
+dist/
+expo-env.d.ts
+/examples/*/ios/
+/examples/*/android/
+/template/ios/
+/template/android/
+/template/package-lock.json
+
+# copied in by scripts/pack.mjs
+/packages/blood-native/blood/
+/packages/blood-native/template/
+/packages/blood-native/web/runtime.js
+/packages/blood-native/LICENSE
+/packages/blood-native/README.md
+
+# native build output
+/packages/blood-native/ios/*.a
+/packages/blood-native/android/build/
+/packages/blood-native/android/.cxx/
+
+# keys
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+.env*.local

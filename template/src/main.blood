@@ -1,0 +1,44 @@
+namespace app
+
+@derive(Eq, std.Json)
+pub struct State {
+    taps: u64 = 0
+}
+
+@derive(Eq)
+pub enum Msg { Tap }
+
+pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
+    match move msg {
+        .Tap => {
+            s.taps += 1
+            cmds.haptic(.Light)
+        }
+    }
+}
+
+const BLOOD: native.Color = native.rgb(0xC4122F)
+
+const PAGE: native.Style = native.Style { flex: 1.0, justify: .End, padding_x: 24.0, gap: 10.0 }
+const LINE: native.Style = native.Style { flex: 1.0, justify: .Center }
+const COUNT: native.Style = native.Style { font_size: 168.0, weight: .Bold, letter_spacing: -6.0, tabular: true }
+const TITLE: native.Style = native.Style { font_size: 30.0, line_height: 36.0, weight: .Bold, letter_spacing: -0.6 }
+const HINT: native.Style = native.Style { font_size: 17.0, line_height: 24.0, margin_bottom: 14.0 }
+const BUTTON: native.Style = native.Style { padding_y: 17.0, radius: 16.0, background: BLOOD, color: native.WHITE, font_size: 18.0, weight: .Semibold, press_scale: 0.97 }
+
+pub fn draw(s: State, mut v: native.View<Msg>) {
+    let ink = if v.env.dark { native.rgb(0xF7F1F1) } else { native.rgb(0x16090C) }
+    let paper = if v.env.dark { native.rgb(0x100B0C) } else { native.rgb(0xF3F4F6) }
+    let bottom = v.env.bottom + 24.0
+    let taps = s.taps.to_f32()
+    let beat = 1.0 + (taps - v.spring("beat", taps, native.BOUNCY)) * 0.18
+
+    v.col("page", native.Style { background: paper, padding_bottom: bottom, ..PAGE }) { v =>
+        v.row("line", LINE) { v =>
+            v.text("count", "${s.taps}", native.Style { color: ink, scale: beat, ..COUNT })
+        }
+        v.text("title", "Your app, in Blood", native.Style { color: ink, ..TITLE })
+        v.text("hint", "Change src/main.blood and save. The screen follows and the count stays.", native.Style { color: ink.fade(0.65), ..HINT })
+        v.button("tap", "Tap", .Tap, BUTTON)
+    }
+}

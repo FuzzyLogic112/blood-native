@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs><linearGradient id="da" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A1418"/><stop offset="1" stop-color="#0E0607"/></linearGradient>
+<linearGradient id="df" gradientUnits="userSpaceOnUse" x1="0" y1="126" x2="0" y2="770"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F3D3D8"/></linearGradient>
+<linearGradient id="dg" gradientUnits="userSpaceOnUse" x1="0" y1="126" x2="0" y2="710"><stop offset="0" stop-color="#3A1D23"/><stop offset=".6" stop-color="#1B0D10"/></linearGradient>
+<linearGradient id="dl" gradientUnits="userSpaceOnUse" x1="0" y1="382.15999999999997" x2="0" y2="710"><stop offset="0" stop-color="#FF4A64"/><stop offset=".45" stop-color="#D81E3B"/><stop offset="1" stop-color="#8C0B22"/></linearGradient>
+<linearGradient id="dt" gradientUnits="userSpaceOnUse" x1="512" y1="0" x2="1024" y2="0"><stop offset="0" stop-color="#E8233F"/><stop offset="1" stop-color="#FF5A72"/></linearGradient>
+<clipPath id="dc"><rect x="316" y="126" width="392" height="584" rx="116"/></clipPath></defs><rect width="1024" height="1024" fill="url(#da)"/><g transform="translate(0 0) scale(1.0)"><path d="M512 750V774C512 828 546 858 600 858H2400" fill="none" stroke="url(#dt)" stroke-width="38"/>
+<path d="M454 706H570V752A22 22 0 0 1 548 774H476A22 22 0 0 1 454 752Z" fill="url(#df)"/>
+<g clip-path="url(#dc)"><rect x="316" y="126" width="392" height="584" fill="url(#dg)"/>
+<path d="M290 456.15999999999997C346 478.15999999999997 396 464.15999999999997 452 416.15999999999997S608 338.15999999999997 734 406.15999999999997V710H290Z" fill="#8E2A3B"/>
+<path d="M290 418.15999999999997C356 368.15999999999997 432 370.15999999999997 512 418.15999999999997S668 468.15999999999997 734 414.15999999999997V710H290Z" fill="url(#dl)"/>
+<path d="M290 418.15999999999997C356 368.15999999999997 432 370.15999999999997 512 418.15999999999997S668 468.15999999999997 734 414.15999999999997" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="5"/>
+<rect x="356.0" y="238" width="15" height="348" rx="7.5" fill="#fff" opacity=".5"/></g>
+<rect x="316" y="126" width="392" height="584" rx="116" fill="none" stroke="url(#df)" stroke-width="44"/>
+<rect x="440" y="194" width="144" height="44" rx="22" fill="url(#df)"/></g></svg>

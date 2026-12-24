@@ -1,0 +1,25 @@
+namespace app
+
+pub fn logging(s: State, mut v: native.View<Msg>, look: Look) {
+    let bottom = v.env.bottom + 20.0
+    v.scroll("page", native.Style { padding_x: 20.0, padding_top: 30.0, padding_bottom: bottom, gap: 22.0 }) { v =>
+        let font = heavy(mut v)
+        v.text("title", "Log a donation", native.Style { font, weight: .Bold, font_size: 38.0, line_height: 42.0, letter_spacing: -0.8, color: look.ink })
+        segments(mut v, "kind", "Whole blood", "Plasma", s.plasma, look) { on => .Kind(on) }
+        v.col("where", native.Style { gap: 8.0 }) { v =>
+            v.text("label", "Where", native.Style { font_size: 15.0, weight: .Medium, color: look.soft })
+            let edge = if v.focused("place") { look.blood } else { look.line }
+            v.field("place", s.place, native.Field { placeholder: "City Hospital", capitalize: .Words, return_key: .Done, autofocus: true, tint: look.blood }, native.Style { height: 52.0, padding_x: 14.0, radius: 12.0, border_width: 2.0, border_color: edge, font_size: 17.0, color: look.ink }) { move t => .Place(move t) }
+            v.on_submit(.Save)
+        }
+        v.row("double", native.Style { justify: .Between, gap: 16.0, opacity: if s.plasma { 0.35 } else { 1.0 } }) { v =>
+            v.col("text", native.Style { flex: 1.0 }) { v =>
+                v.text("title", "Double red cells", native.Style { font_size: 17.0, line_height: 22.0, color: look.ink })
+                v.text("wait", "You can give again in ${wait_days(s.plasma, s.double)} days", native.Style { font_size: 14.0, line_height: 19.0, color: look.soft, tabular: true })
+            }
+            v.switch("on", s.double && !s.plasma, look.blood) { on => .Double(on) }
+        }
+        let ready = s.place.trim().len() > 0
+        v.button("save", "Save", .Save, native.Style { padding_y: 16.0, radius: 14.0, background: look.blood, color: native.WHITE, font_size: 17.0, weight: .Semibold, opacity: if ready { 1.0 } else { 0.4 }, press_scale: 0.97 })
+    }
+}

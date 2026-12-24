@@ -1,0 +1,39 @@
+namespace app
+
+pub fn gift(s: State, index: u64, mut v: native.View<Msg>, look: Look) {
+    let g = s.gifts[index]
+    let now = v.time()
+    let days = (now - g.at) / DAY
+    let bottom = v.env.bottom + 24.0
+    v.scroll("page", native.Style { padding_x: 20.0, padding_top: 20.0, padding_bottom: bottom, gap: 26.0 }) { v =>
+        v.col("head", native.Style { gap: 4.0 }) { v =>
+            let font = heavy(mut v)
+            v.text("place", g.place, native.Style { font, weight: .Bold, font_size: 44.0, line_height: 47.0, letter_spacing: -1.0, color: look.ink })
+            let on = long_date(v, g.at)
+            v.text("date", on, native.Style { font_size: 17.0, line_height: 23.0, color: look.soft })
+        }
+        v.col("back", native.Style { background: look.card, radius: 18.0, padding: 18.0, gap: 22.0 }) { v =>
+            v.text("title", if days < 1 { "Your body starts today" } else if days == 1 { "1 day of recovery" } else { "$days days of recovery" }, native.Style { font_size: 17.0, weight: .Semibold, color: look.ink })
+            part(mut v, "plasma", "Plasma", "About 24 hours", days.to_f32(), 1.0, look.straw, look)
+            if !g.plasma {
+                part(mut v, "cells", "Red cells", if g.double { "8 to 12 weeks" } else { "4 to 6 weeks" }, days.to_f32(), if g.double { 84.0 } else { 42.0 }, look.blood, look)
+                part(mut v, "iron", "Iron", if g.double { "About 16 weeks" } else { "About 8 weeks" }, days.to_f32(), if g.double { 112.0 } else { 56.0 }, look.ink, look)
+            }
+        }
+        v.button("remove", "Remove this donation", .AskRemove, native.Style { padding_y: 14.0, radius: 14.0, background: look.card, color: look.blood, font_size: 17.0, weight: .Medium, press_opacity: 0.5 })
+    }
+}
+
+priv fn part(mut v: native.View<Msg>, key: str, name: str, takes: str, days: f32, whole: f32, tone: native.Color, look: Look) {
+    let share = if days >= whole { 1.0 } else { days / whole }
+    v.col(key, native.Style { gap: 8.0 }) { v =>
+        let fill = v.spring_from("fill", 0.0, share, native.SMOOTH)
+        v.row("line", native.Style { justify: .Between }) { v =>
+            v.text("name", name, native.Style { font_size: 16.0, weight: .Medium, color: look.ink })
+            v.text("takes", if share >= 1.0 { "Back to normal" } else { takes }, native.Style { font_size: 15.0, color: look.soft })
+        }
+        v.col("track", native.Style { height: 10.0, radius: 5.0, background: look.line, overflow: .Hidden }) { v =>
+            v.space("fill", native.Style { height: 10.0, width_pct: 100.0 * fill, radius: 5.0, background: tone })
+        }
+    }
+}

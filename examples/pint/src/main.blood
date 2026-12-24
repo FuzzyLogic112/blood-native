@@ -1,0 +1,184 @@
+namespace app
+
+pub const DAY: i64 = 86_400_000
+
+@derive(Eq, std.Json)
+pub struct Gift {
+    at: i64
+    place: str
+    plasma: bool = false
+    double: bool = false
+}
+
+@derive(std.Json)
+pub struct State {
+    ready: bool = false
+    group: u64 = 1
+    gifts: Vec<Gift> = []
+    open: i64 = -1
+    matching: bool = false
+    receiving: bool = false
+    picked: u64 = 1
+    logging: bool = false
+    place: str = ""
+    plasma: bool = false
+    double: bool = false
+}
+
+@derive(Eq)
+pub enum Msg {
+    Loaded(bool, str)
+    Open(i64)
+    Close
+    Match
+    Unmatch
+    Pick(u64)
+    Direction(bool)
+    Log
+    Cancel
+    Place(str)
+    Kind(bool)
+    Double(bool)
+    Save
+    AskRemove
+    Remove
+    Keep
+}
+
+pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
+    match move msg {
+        .Loaded(ok, body) => {
+            s.gifts = if ok { std.json.decode<Vec<Gift>>(body) catch { _ => [] } } else { [] }
+            if s.gifts.is_empty() { s.gifts = first_gifts(cmds.time()) }
+            s.ready = true
+        }
+        .Open(i) => { s.open = i }
+        .Close => { s.open = -1 }
+        .Match => {
+            s.picked = s.group
+            s.receiving = false
+            s.matching = true
+        }
+        .Unmatch => { s.matching = false }
+        .Pick(group) => {
+            s.picked = group
+            cmds.haptic(.Select)
+        }
+        .Direction(receiving) => {
+            s.receiving = receiving
+            cmds.haptic(.Select)
+        }
+        .Log => {
+            s.place = ""
+            s.plasma = false
+            s.double = false
+            s.logging = true
+        }
+        .Cancel => { s.logging = false }
+        .Place(text) => { s.place = move text }
+        .Kind(plasma) => {
+            s.plasma = plasma
+            cmds.haptic(.Select)
+        }
+        .Double(on) => { s.double = on }
+        .Save => {
+            if s.place.trim().len() == 0 { return }
+            let fresh: Vec<Gift> = [Gift { at: cmds.time(), place: s.place.trim().clone(), plasma: s.plasma, double: s.double && !s.plasma }]
+            let old = std.mem.take(mut s.gifts)
+            for g in move old { fresh.push(g) }
+            s.gifts = move fresh
+            s.logging = false
+            s.keep(mut cmds)
+            cmds.animate()
+            cmds.haptic(.Success)
+        }
+        .AskRemove => {
+            cmds.ask("Remove this donation?", "It will no longer count toward your total.", [
+                native.Choice<Msg> { label: "Keep", msg: .Keep, cancel: true }
+                native.Choice<Msg> { label: "Remove", msg: .Remove, danger: true }
+            ])
+        }
+        .Remove => {
+            if s.open >= 0 && s.open.to_u64() < s.gifts.len() {
+                let at = s.gifts[s.open.to_u64()].at
+                s.gifts.retain { g => g.at != at }
+                s.open = -1
+                s.keep(mut cmds)
+            }
+        }
+        .Keep => ()
+    }
+}
+
+priv fn State.keep(s: State, mut cmds: native.Cmds<Msg>) { cmds.save("pint", std.json.encode(s.gifts)) }
+
+priv fn first_gifts(now: i64) -> Vec<Gift> {
+    let places: Vec<(i64, str, bool)> = [
+        (21, "City Hospital", false)
+        (84, "Harbour Street van", false)
+        (119, "University library", true)
+        (147, "City Hospital", false)
+        (210, "Town hall", false)
+        (268, "Harbour Street van", false)
+        (330, "City Hospital", false)
+        (402, "University library", true)
+        (431, "Town hall", false)
+    ]
+    let out: Vec<Gift> = []
+    for p in places { out.push(Gift { at: now - p.0 * DAY, place: p.1.clone(), plasma: p.2 }) }
+    out
+}
+
+pub fn wait_days(plasma: bool, double: bool) -> i64 { if plasma { 28 } else if double { 112 } else { 56 } }
+
+pub fn Gift.wait(g: Gift) -> i64 { wait_days(g.plasma, g.double) }
+
+pub fn Gift.kind(g: Gift) -> str { if g.plasma { "Plasma" } else if g.double { "Double red cells" } else { "Whole blood" } }
+
+pub fn State.pints(s: State) -> u64 {
+    let out: u64 = 0
+    for g in s.gifts { out += if g.double { 2 } else { 1 } }
+    out
+}
+
+pub fn State.days_left(s: State, now: i64) -> i64 {
+    if s.gifts.is_empty() { return 0 }
+    let gone = (now - s.gifts[0].at) / DAY
+    let left = s.gifts[0].wait() - gone
+    if left > 0 { left } else { 0 }
+}
+
+pub fn State.level(s: State, now: i64) -> f32 {
+    if s.gifts.is_empty() { return 1.0 }
+    let whole = s.gifts[0].wait()
+    (whole - s.days_left(now)).to_f32() / whole.to_f32()
+}
+
+pub fn draw(s: State, mut v: native.View<Msg>) {
+    let look = Look.of(v.env.dark)
+    v.stack("nav") { v =>
+        v.screen("home", native.Screen { title: "Pint", large_title: true, right: "Log", tint: look.blood, background: look.paper, bar: look.bar(v.env.platform) }) { v =>
+            v.on_right(.Log)
+            home(s, mut v, look)
+        }
+        if s.matching {
+            v.screen("match", native.Screen { title: "Who can use it", tint: look.blood, background: look.paper, bar: look.bar(v.env.platform) }) { v =>
+                v.on_back(.Unmatch)
+                matching(s, mut v, look)
+            }
+        }
+        if s.open >= 0 && s.open.to_u64() < s.gifts.len() {
+            v.screen("gift", native.Screen { title: "Donation", tint: look.blood, background: look.paper, bar: look.bar(v.env.platform) }) { v =>
+                v.on_back(.Close)
+                gift(s, s.open.to_u64(), mut v, look)
+            }
+        }
+        if s.logging {
+            v.screen("log", native.Screen { title: "Log a donation", presentation: .Sheet, background: look.card }) { v =>
+                v.on_back(.Cancel)
+                logging(s, mut v, look)
+            }
+        }
+    }
+    if !s.ready { v.call("load", "storage", "get", "[\"pint\"]") { move r => .Loaded(r.ok, r.body.clone()) } }
+}

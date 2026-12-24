@@ -1,0 +1,82 @@
+namespace app
+
+@derive(Copy)
+pub struct Look {
+    pub paper: native.Color
+    pub card: native.Color
+    pub ink: native.Color
+    pub soft: native.Color
+    pub line: native.Color
+    pub blood: native.Color
+    pub deep: native.Color
+    pub straw: native.Color
+    pub glass: native.Color
+    pub rim: native.Color
+}
+
+pub const LABEL: native.Color = native.rgb(0xFFFFFF)
+pub const LABEL_INK: native.Color = native.rgb(0x14090B)
+
+pub fn Look.of(dark: bool) -> Look {
+    if dark {
+        Look {
+            paper: native.rgb(0x100B0C)
+            card: native.rgb(0x1D1617)
+            ink: native.rgb(0xF7F1F1)
+            soft: native.rgb(0xA79A9C)
+            line: native.rgb(0x322729)
+            blood: native.rgb(0xFF4A5E)
+            deep: native.rgb(0xA80F2B)
+            straw: native.rgb(0xE9B949)
+            glass: native.rgb(0x2C1E21)
+            rim: native.rgb(0x453236)
+        }
+    } else {
+        Look {
+            paper: native.rgb(0xF3F4F6)
+            card: native.rgb(0xFFFFFF)
+            ink: native.rgb(0x14090B)
+            soft: native.rgb(0x6F6467)
+            line: native.rgb(0xDFDCDD)
+            blood: native.rgb(0xC4122F)
+            deep: native.rgb(0x8E0820)
+            straw: native.rgb(0xE0A92E)
+            glass: native.rgb(0xF6DCE0)
+            rim: native.rgb(0xE7BFC6)
+        }
+    }
+}
+
+pub fn Look.bar(l: Look, platform: native.Platform) -> native.Color { if platform is .Android { l.paper } else { native.CLEAR } }
+
+pub fn narrow(mut v: native.View<Msg>) -> native.Font { v.font(if v.env.platform is .Android { "sans-serif-condensed" } else { "HelveticaNeue-CondensedBold" }) }
+
+pub fn heavy(mut v: native.View<Msg>) -> native.Font { v.font(if v.env.platform is .Android { "sans-serif-condensed" } else { "HelveticaNeue-CondensedBlack" }) }
+
+const MONTHS: [str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+pub fn long_date(v: native.View<Msg>, at: i64) -> str {
+    let c = v.clock_at(at)
+    "${c.day} ${MONTHS[(c.month - 1).to_u64()]} ${c.year}"
+}
+
+pub fn short_date(v: native.View<Msg>, at: i64) -> str {
+    let c = v.clock_at(at)
+    "${c.day} ${MONTHS[(c.month - 1).to_u64()][0..3]}"
+}
+
+const GROUPS: [str; 8] = ["O−", "O+", "A−", "A+", "B−", "B+", "AB−", "AB+"]
+
+pub fn group_name(group: u64) -> str { GROUPS[group].clone() }
+
+pub fn letters(group: u64) -> str { if group < 2 { "O" } else if group < 4 { "A" } else if group < 6 { "B" } else { "AB" } }
+
+pub fn positive(group: u64) -> bool { group % 2 == 1 }
+
+pub fn gives(from: u64, to: u64) -> bool {
+    let a = from == 2 || from == 3 || from == 6 || from == 7
+    let b = from >= 4
+    let takes_a = to == 2 || to == 3 || to == 6 || to == 7
+    let takes_b = to >= 4
+    (!a || takes_a) && (!b || takes_b) && (!positive(from) || positive(to))
+}

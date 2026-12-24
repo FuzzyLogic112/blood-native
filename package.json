@@ -1,0 +1,22 @@
+{
+  "name": "blood-native-repo",
+  "private": true,
+  "license": "MIT",
+  "workspaces": [
+    "packages/*",
+    "examples/*"
+  ],
+  "scripts": {
+    "test": "npm run test:blood && npm run test:host && npm run test:examples && npm run test:docs",
+    "test:blood": "node scripts/test-library.mjs",
+    "test:host": "node --expose-gc --disable-warning=ExperimentalWarning --test \"packages/blood-native/tests/*.test.mjs\"",
+    "test:examples": "node scripts/test-examples.mjs",
+    "test:docs": "node scripts/check-docs.mjs",
+    "check": "tsc -p .",
+    "names": "node scripts/names.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}

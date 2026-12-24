@@ -1,0 +1,78 @@
+namespace app
+
+const O_NEGATIVE: u64 = 0
+const O_POSITIVE: u64 = 1
+const A_NEGATIVE: u64 = 2
+const B_POSITIVE: u64 = 5
+const AB_POSITIVE: u64 = 7
+
+priv fn opened() -> native.Test<State, Msg> {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    t.reply("storage", 404, "")
+    t
+}
+
+test "red cells go only where they are safe" {
+    for group in 0..8 {
+        assert gives(O_NEGATIVE, group)
+        assert gives(group, AB_POSITIVE)
+        assert gives(group, group)
+    }
+    assert !gives(O_POSITIVE, O_NEGATIVE)
+    assert !gives(A_NEGATIVE, B_POSITIVE)
+    assert !gives(AB_POSITIVE, O_POSITIVE)
+}
+
+test "the wait counts down to zero" {
+    let s = State { gifts: [Gift { at: 0, place: "Town hall" }] }
+    assert s.days_left(0) == 56
+    assert s.days_left(21 * DAY) == 35
+    assert s.days_left(56 * DAY) == 0
+    assert s.days_left(400 * DAY) == 0
+    assert s.level(28 * DAY) == 0.5
+    s.gifts[0].double = true
+    assert s.days_left(21 * DAY) == 91
+    s.gifts[0].plasma = true
+    assert s.days_left(21 * DAY) == 7
+}
+
+test "a new donation is saved, counted and shown first" {
+    let t = opened()
+    assert t.text("nav/home/page/hero/when/days") == "35"
+    t.tap("nav/home/right/button")
+    t.tap("nav/log/page/save")
+    assert t.has("nav/log")
+    t.type_text("nav/log/page/where/place", " Blood bank ")
+    t.flip("nav/log/page/double/on", true)
+    t.tap("nav/log/page/save")
+    t.settle()
+    assert !t.has("nav/log")
+    assert t.app.state.gifts[0].place == "Blood bank"
+    assert t.text("nav/home/page/hero/when/days") == "112"
+    assert t.text("nav/home/page/total").starts_with("You have given 11 pints.")
+    assert t.called("storage", "set").contains("Blood bank")
+}
+
+test "removing asks first and goes back" {
+    let t = opened()
+    t.tap("nav/home/page/history/${t.app.state.gifts[1].at}")
+    assert t.text("nav/gift/page/head/place") == "Harbour Street van"
+    t.tap("nav/gift/page/remove")
+    assert t.app.state.gifts.len() == 9
+    t.reply("alert", 0, "Keep")
+    assert t.has("nav/gift")
+    t.tap("nav/gift/page/remove")
+    t.reply("alert", 1, "Remove")
+    assert t.app.state.gifts.len() == 8
+    assert !t.has("nav/gift")
+}
+
+test "the match screen turns around" {
+    let t = opened()
+    t.tap("nav/home/page/users")
+    assert t.text("nav/match/page/answer") == "O+ can give to O+, A+, B+ and AB+"
+    t.tap("nav/match/page/direction/right")
+    assert t.text("nav/match/page/answer") == "O+ can receive from O+ and O−"
+    t.tap("nav/match/page/grid/3/7")
+    assert t.text("nav/match/page/answer") == "AB+ can receive from everyone"
+}

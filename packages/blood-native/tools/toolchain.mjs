@@ -1,0 +1,90 @@
+import { execFileSync, spawnSync } from 'node:child_process'
+import { existsSync, readdirSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { homedir } from 'node:os'
+import { delimiter, dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const here = fileURLToPath(new URL('.', import.meta.url))
+
+export function onPath(name) {
+  const folders = (process.env.PATH ?? '').split(delimiter).filter((folder) => folder && !/node_modules/.test(folder))
+  return folders.map((folder) => join(folder, name)).find((path) => existsSync(path)) ?? null
+}
+
+export function findBlood() {
+  const candidates = [process.env.BLOOD, onPath('blood'), join(homedir(), '.blood/bin/blood'), join(homedir(), '.local/bin/blood')]
+  const blood = candidates.find((path) => path && existsSync(path))
+  if (!blood) throw new Error('Blood is not installed. Install it from https://blood-lang.org, then run this again.')
+  return blood
+}
+
+export function bloodVersion(blood = findBlood()) {
+  return execFileSync(blood, ['--version'], { encoding: 'utf8' }).trim()
+}
+
+export function findNdk() {
+  if (process.env.ANDROID_NDK_HOME && existsSync(process.env.ANDROID_NDK_HOME)) return process.env.ANDROID_NDK_HOME
+  const homes = [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT, join(homedir(), 'Library/Android/sdk'), join(homedir(), 'Android/Sdk')]
+  for (const home of homes) {
+    const root = home && join(home, 'ndk')
+    if (!root || !existsSync(root)) continue
+    const versions = readdirSync(root).filter((name) => /^\d/.test(name)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    if (versions.length) return join(root, versions[versions.length - 1])
+  }
+  return null
+}
+
+function ndkBin(ndk) {
+  const root = join(ndk, 'toolchains/llvm/prebuilt')
+  if (!existsSync(root)) return null
+  const host = readdirSync(root).find((name) => !name.startsWith('.'))
+  return host ? join(root, host, 'bin') : null
+}
+
+function targetsWasm(clang) {
+  const listed = spawnSync(clang, ['--print-targets'], { encoding: 'utf8' })
+  return listed.status === 0 && /wasm32/.test(listed.stdout)
+}
+
+export function findWasmTools() {
+  if (process.env.BLOOD_CC && process.env.BLOOD_WASM_LD) return { clang: process.env.BLOOD_CC, linker: process.env.BLOOD_WASM_LD }
+  const ndk = findNdk()
+  const pairs = [
+    ['/opt/homebrew/opt/llvm/bin/clang', onPath('wasm-ld') ?? '/opt/homebrew/opt/lld/bin/wasm-ld'],
+    ['/usr/local/opt/llvm/bin/clang', onPath('wasm-ld') ?? '/usr/local/opt/lld/bin/wasm-ld'],
+    [onPath('clang'), onPath('wasm-ld')],
+  ]
+  if (ndk && ndkBin(ndk)) pairs.push([join(ndkBin(ndk), 'clang'), join(ndkBin(ndk), 'wasm-ld')])
+  for (const [clang, linker] of pairs) {
+    if (clang && linker && existsSync(clang) && existsSync(linker) && targetsWasm(clang)) return { clang, linker }
+  }
+  throw new Error(
+    'No clang that can write WebAssembly was found. Install one with `brew install llvm lld`, or install the Android NDK from Android Studio.',
+  )
+}
+
+export function wasmEnvironment() {
+  const { clang, linker } = findWasmTools()
+  return {
+    ...process.env,
+    BLOOD_NATIVE_CLANG: clang,
+    BLOOD_CC: join(here, 'wasm-cc.sh'),
+    BLOOD_WASM_LD: linker,
+    BLOOD_CPU: '-mno-simd128',
+  }
+}
+
+export function findWasm2js() {
+  const native = [process.env.BLOOD_WASM2JS, onPath('wasm2js'), '/opt/homebrew/bin/wasm2js'].find((path) => path && existsSync(path))
+  if (native) return [native]
+  const own = createRequire(import.meta.url).resolve('binaryen/package.json')
+  return [process.execPath, join(dirname(own), 'bin/wasm2js')]
+}
+
+export function androidTools() {
+  const ndk = findNdk()
+  const bin = ndk && ndkBin(ndk)
+  if (!bin) throw new Error('The Android NDK was not found. Install it from Android Studio, or set ANDROID_NDK_HOME.')
+  return { ndk, clang: join(bin, 'aarch64-linux-android28-clang') }
+}

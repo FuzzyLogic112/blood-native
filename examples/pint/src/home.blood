@@ -1,0 +1,111 @@
+namespace app
+
+pub fn home(s: State, mut v: native.View<Msg>, look: Look) {
+    let bottom = v.env.bottom + 32.0
+    v.scroll("page", native.Style { padding_x: 20.0, padding_top: 12.0, padding_bottom: bottom, gap: 28.0 }) { v =>
+        hero(s, mut v, look)
+        total(s, mut v, look)
+        users(s, mut v, look)
+        history(s, mut v, look)
+    }
+}
+
+priv fn hero(s: State, mut v: native.View<Msg>, look: Look) {
+    let now = v.time()
+    let left = s.days_left(now)
+    v.row("hero", native.Style { gap: 22.0, align: .Center }) { v =>
+        bag(s, mut v, look)
+        v.col("when", native.Style { flex: 1.0 }) { v =>
+            let font = heavy(mut v)
+            if left > 0 {
+                v.text("days", "$left", native.Style { font, weight: .Bold, font_size: 112.0, line_height: 112.0, letter_spacing: -3.0, color: look.ink, tabular: true })
+                v.text("until", if left == 1 { "day until you can give again" } else { "days until you can give again" }, native.Style { font_size: 17.0, line_height: 23.0, color: look.ink })
+                let on = long_date(v, now + left * DAY)
+                v.text("date", on, native.Style { font_size: 15.0, line_height: 21.0, color: look.soft, margin_top: 6.0 })
+            } else {
+                v.text("today", "Ready", native.Style { font, weight: .Bold, font_size: 64.0, line_height: 66.0, letter_spacing: -1.5, color: look.ink })
+                v.text("until", "You can give today", native.Style { font_size: 17.0, line_height: 23.0, color: look.ink })
+            }
+        }
+    }
+}
+
+priv fn bag(s: State, mut v: native.View<Msg>, look: Look) {
+    let level = if s.ready { s.level(v.time()) } else { 0.0 }
+    let plasma = !s.gifts.is_empty() && s.gifts[0].plasma
+    let tone = if plasma { look.straw } else { look.blood }
+    let low = if plasma { look.straw.mix(native.BLACK, 0.18) } else { look.deep }
+    let fill = v.spring_from("level", 0.0, level, native.Motion { stiffness: 38.0, damping: 9.0 })
+    v.col("bag", native.Style { width: 172.0, align: .Center }) { v =>
+        v.row("ports", native.Style { gap: 14.0, align: .End }) { v =>
+            for i in 0..3 {
+                let tall = if i == 1 { 22.0 } else { 14.0 }
+                v.space("$i", native.Style { width: 13.0, height: tall, background: look.rim, radius_top_left: 4.0, radius_top_right: 4.0 })
+            }
+        }
+        v.col("body", native.Style { width: 172.0, height: 236.0, radius: 34.0, radius_top_left: 22.0, radius_top_right: 22.0, overflow: .Hidden, background: look.glass, border_width: 3.0, border_color: look.rim, align: .Center, justify: .Center }) { v =>
+            v.space("fill", native.Style { position: .Absolute, left: 0.0, right: 0.0, bottom: -20.0, height: 236.0 * fill + 20.0, background: tone, gradient_to: low })
+            v.space("shine", native.Style { position: .Absolute, left: 9.0, top: 16.0, bottom: 26.0, width: 7.0, radius: 4.0, background: native.WHITE.fade(0.28) })
+            sticker(s.group, mut v)
+        }
+    }
+}
+
+priv fn sticker(group: u64, mut v: native.View<Msg>) {
+    v.col("sticker", native.Style { width: 124.0, background: LABEL, radius: 5.0, padding_x: 10.0, padding_top: 4.0, padding_bottom: 9.0 }) { v =>
+        let font = heavy(mut v)
+        v.text("group", letters(group), native.Style { font, weight: .Bold, font_size: 72.0, line_height: 74.0, color: LABEL_INK, letter_spacing: -2.0 })
+        v.text("rh", if positive(group) { "Rh positive" } else { "Rh negative" }, native.Style { font_size: 13.0, line_height: 17.0, weight: .Bold, color: LABEL_INK })
+        v.row("bars", native.Style { height: 22.0, margin_top: 7.0, gap: 1.6, align: .Stretch }) { v =>
+            let widths: Vec<f32> = [2.0, 1.0, 3.0, 1.0, 1.0, 2.0, 4.0, 1.0, 2.0, 1.0, 1.0, 3.0, 1.0, 2.0, 1.0, 4.0, 1.0, 1.0, 2.0, 3.0, 1.0, 2.0, 1.0, 1.0, 3.0]
+            for i in 0..widths.len() { v.space("$i", native.Style { width: widths[i], background: LABEL_INK }) }
+        }
+    }
+}
+
+priv fn total(s: State, mut v: native.View<Msg>, look: Look) {
+    let count = s.pints()
+    v.rich("total", native.Style { font_size: 24.0, line_height: 31.0, letter_spacing: -0.4, color: look.soft }) { v =>
+        v.raw("a", "You have given ")
+        v.span("pints", if count == 1 { "1 pint" } else { "$count pints" }, native.Style { weight: .Bold, color: look.ink })
+        v.raw("b", ". That can help up to ")
+        v.span("people", "${count * 3} people", native.Style { weight: .Bold, color: look.ink })
+        v.raw("c", ".")
+    }
+}
+
+priv fn users(s: State, mut v: native.View<Msg>, look: Look) {
+    v.col("users", native.Style { background: look.card, radius: 18.0, padding: 16.0, gap: 14.0, press_scale: 0.98 }) { v =>
+        v.on_press(.Match)
+        v.role(.Button)
+        v.text("title", "Who can use it", native.Style { font_size: 17.0, weight: .Semibold, color: look.ink })
+        v.row("groups", native.Style { gap: 6.0 }) { v =>
+            let font = narrow(mut v)
+            for to in 0..8 {
+                let fits = gives(s.group, to)
+                v.col("$to", native.Style { flex: 1.0, height: 38.0, radius: 7.0, align: .Center, justify: .Center, background: if fits { look.blood } else { look.paper } }) { v =>
+                    v.text("name", group_name(to), native.Style { font, weight: .Bold, font_size: 16.0, color: if fits { native.WHITE } else { look.soft } })
+                }
+            }
+        }
+    }
+}
+
+priv fn history(s: State, mut v: native.View<Msg>, look: Look) {
+    v.col("history", native.Style {}) { v =>
+        v.text("title", "Donations", native.Style { font_size: 17.0, weight: .Semibold, color: look.ink, margin_bottom: 6.0 })
+        for i in 0..s.gifts.len() {
+            let g = s.gifts[i]
+            v.row("${g.at}", native.Style { padding_y: 13.0, gap: 14.0, border_top: if i == 0 { 0.0 } else { 1.0 }, border_color: look.line, press_opacity: 0.45 }) { v =>
+                v.on_press(.Open(i.to_i64()))
+                v.space("tone", native.Style { width: 5.0, height: 34.0, radius: 3.0, background: if g.plasma { look.straw } else { look.blood } })
+                v.col("where", native.Style { flex: 1.0 }) { v =>
+                    v.text("place", g.place, native.Style { font_size: 17.0, line_height: 22.0, color: look.ink })
+                    v.text("kind", g.kind(), native.Style { font_size: 14.0, line_height: 19.0, color: look.soft })
+                }
+                let on = short_date(v, g.at)
+                v.text("date", on, native.Style { font_size: 15.0, color: look.soft, tabular: true })
+            }
+        }
+    }
+}

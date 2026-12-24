@@ -1,0 +1,34 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'dev.bloodnative'
+version = '0.1.0'
+
+def projectRoot = rootProject.projectDir.parentFile
+def libraries = new File(projectRoot, '.blood-native/android')
+
+android {
+  namespace "dev.bloodnative"
+  defaultConfig {
+    minSdkVersion 28
+    versionCode 1
+    versionName '0.1.0'
+  }
+  sourceSets {
+    main {
+      jniLibs.srcDirs += [libraries]
+    }
+  }
+}
+
+def buildBlood = tasks.register('buildBlood', Exec) {
+  workingDir projectRoot
+  commandLine 'node', new File(projectDir, '../tools/build-native.mjs').path,
+    '--project', projectRoot.path, '--target', 'android-arm64', '--out', new File(libraries, 'arm64-v8a').path
+}
+
+tasks.matching { it.name.startsWith('merge') && it.name.endsWith('JniLibFolders') }.configureEach {
+  dependsOn buildBlood
+}

@@ -1,0 +1,53 @@
+# Contributing
+
+Thanks for looking inside. The project is young, so a short issue before a big change saves work for both of us.
+
+## Setup
+
+You need:
+
+- Node 22.13, 24.3 or newer.
+- [Blood](https://blood-lang.org).
+- A clang that can write WebAssembly: `brew install llvm lld`, or the NDK from Android Studio.
+- `brew install binaryen`, if you want hot reload to be faster.
+- Xcode or Android Studio, only to build an app for a phone.
+
+```sh
+npm install
+node packages/blood-native/bin/blood-native.mjs doctor
+npm test
+```
+
+## Trying a change
+
+```sh
+cd examples/pint
+npx expo start            # Expo Go, follows changes in src/ and in blood/native
+npm run web               # the same app in a browser
+npx expo run:ios          # your own build
+npx expo run:android
+```
+
+To see what a new app gets, make one from this folder. It packs the library as npm would:
+
+```sh
+node packages/blood-native/bin/blood-native.mjs new ../try-it
+```
+
+## Where tests live
+
+- `blood/native/*_tests.blood` test the library in Blood with a small app and a fake screen. Most changes need one here.
+- `packages/blood-native/tests` compile the template and the examples and run them in Node on a fake Fabric. They cover the host, hot reload, the tools and what npm gets.
+- `examples/*/src/main_tests.blood` test each app the way its author would.
+- `npm run test:docs` compiles the Blood examples in the README, the guide and the template's AGENTS.md.
+
+None of them needs a phone. A change that is about looks or touch also needs a look on one: say in the pull request which system and version you used, and add a screenshot.
+
+## Pull requests
+
+- `npm test` and `npm run check` pass.
+- Say why the change is needed. The diff already says what.
+- One change per pull request.
+- New behaviour comes with a line in [the guide](docs/GUIDE.md).
+
+The rules the design depends on are in [the architecture page](docs/ARCHITECTURE.md#rules).

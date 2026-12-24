@@ -1,0 +1,20 @@
+namespace app
+
+test "rows ask for their own stories" {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    t.reply("http", 200, "[11,12,13]")
+    assert t.app.state.ids.len() == 3
+    t.reply("http", 200, "{\"id\":11,\"title\":\"Blood on phones\",\"url\":\"https://www.example.com/a\",\"score\":7,\"kids\":[1,2]}")
+    assert t.text("nav/top/pull/stories/0/story/about/title") == "Blood on phones"
+    assert t.text("nav/top/pull/stories/0/story/about/meta") == "example.com, 7 points, 0 comments"
+    t.tap("nav/top/pull/stories/0/story")
+    assert t.called("linking", "openURL") == "[\"https://www.example.com/a\"]"
+    assert t.app.state.seen.len() == 1
+}
+
+test "no network says what to do" {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    t.reply("http", 500, "")
+    assert t.app.state.failed
+    assert t.text("nav/top/pull/nothing/title") == "No connection"
+}
