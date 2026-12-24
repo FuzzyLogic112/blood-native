@@ -264,10 +264,10 @@ export class DomFabric {
       if (props.pagingEnabled) next.scrollSnapType = props.horizontal ? 'x mandatory' : 'y mandatory'
     }
     const role = props.accessibilityRole
-    if (role) element.setAttribute('role', role === 'header' ? 'heading' : role)
+    say(element, 'role', role === 'header' ? 'heading' : role)
     if (pressable(props)) element.tabIndex = 0
     else element.removeAttribute('tabindex')
-    if (props.accessibilityLabel) element.setAttribute('aria-label', props.accessibilityLabel)
+    say(element, 'aria-label', props.accessibilityLabel)
     for (const key of Object.keys(family.style)) if (!(key in next)) put(element, key, '')
     for (const [key, value] of Object.entries(next)) if (family.style[key] !== value) put(element, key, value)
     family.style = next
@@ -419,6 +419,11 @@ function merge(before: Props, change: Props): Props {
     else out[key] = value
   }
   return out
+}
+
+function say(element: HTMLElement, name: string, value: string | undefined): void {
+  if (value) element.setAttribute(name, value)
+  else element.removeAttribute(name)
 }
 
 function put(element: HTMLElement, key: string, value: string): void {
