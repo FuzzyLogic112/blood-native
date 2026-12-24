@@ -166,20 +166,26 @@ In the Android release build of Pint, the compiled app with its logic, view tree
 
 ## Speed
 
-In a release build, one update is less work than in React Native. Both had the same screen, 500 rows in a plain scroll view, on an iPhone 18 Pro simulator on an M4 Mac:
+<p align="center">
+  <img src="docs/assets/benchmark.png" width="880" alt="Type one letter in a search of 50,000 names: 7 ms in Blood Native, 94 ms in React Native. Select a row: 2.1 and 16.7 ms. Swap two rows: 4.1 and 21.7 ms. Change every 10th row: 6.0 and 19.4 ms. Redraw 3,480 cells: 59 and 26 fps.">
+</p>
 
-| | Open 500 rows | Change 1 row | Change all 500 rows |
+Both draw through the same native renderer. The difference is the code before it: in a release build yours is machine code, and React Native's runs in a JavaScript engine.
+
+| | Blood Native | React Native, `memo` | React Native, tuned by hand |
 | --- | --- | --- | --- |
-| **Blood Native** | 12.8 ms | 5.9 ms | 8.4 ms |
-| React Native, rows in `memo` | 21.1 ms | 8.3 ms | 18.6 ms |
-| React Native, plain rows | 21.3 ms | 14.4 ms | 18.2 ms |
-| Blood Native as JavaScript, as in Expo Go | 50.4 ms | 28.6 ms | 39.4 ms |
+| Type a letter in a search of 50,000 names | **7.2 ms** | 93.7 ms | |
+| 10,000 rows: select one | **2.1 ms** | 16.7 ms | 4.2 ms |
+| Swap two | **4.1 ms** | 21.7 ms | 6.7 ms |
+| Change every 10th | **6.0 ms** | 19.4 ms | 9.0 ms |
+| Remove one | 16.8 ms | 31.1 ms | **10.4 ms** |
+| Create the list | 28.5 ms | **28.1 ms** | 33.5 ms |
+| Clear it | 6.1 ms | **3.8 ms** | 7.3 ms |
+| 3,480 cells change in every frame | **59 fps** | 26 fps | 29 fps |
 
-A release build needs about 45 to 70 percent of the time that React Native with `memo` needs. While you develop, your code runs as JavaScript and is slower than React Native.
+The time goes from an update until the new views are laid out. The numbers are the middle of 5 runs of a release build with React Native 0.88.2, on an iPhone 18 Pro simulator on an M4 Mac. [All results, and how to run them yourself](examples/bench)
 
-The numbers are the time on the JavaScript thread for one update, with React Native's own layout in it: the middle of three to six launches with 221 updates each.
-
-Scrolling and moving between screens is the same native code in both. A real phone, the start of the app and memory have not been measured. [Run it yourself](examples/speed)
+While you develop, your code runs as JavaScript, and an update takes two to three and a half times as long as in React Native with `memo`. [`examples/speed`](examples/speed) compares that. A real phone, the start of the app and memory have not been measured.
 
 ## How it works
 
