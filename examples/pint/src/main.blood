@@ -157,18 +157,18 @@ pub fn State.level(s: State, now: i64) -> f32 {
 pub fn draw(s: State, mut v: native.View<Msg>) {
     let look = Look.of(v.env.dark)
     v.stack("nav") { v =>
-        v.screen("home", native.Screen { title: "Pint", large_title: true, right: "Log", tint: look.blood, background: look.paper, bar: look.bar(v.env.platform) }) { v =>
+        v.screen("home", native.Screen { title: "Pint", large_title: true, right: "Log", tint: look.blood, background: look.paper }) { v =>
             v.on_right(.Log)
             home(s, mut v, look)
         }
         if s.matching {
-            v.screen("match", native.Screen { title: "Who can use it", tint: look.blood, background: look.paper, bar: look.bar(v.env.platform) }) { v =>
+            v.screen("match", native.Screen { title: "Who can use it", tint: look.blood, background: look.paper }) { v =>
                 v.on_back(.Unmatch)
                 matching(s, mut v, look)
             }
         }
         if s.open >= 0 && s.open.to_u64() < s.gifts.len() {
-            v.screen("gift", native.Screen { title: "Donation", tint: look.blood, background: look.paper, bar: look.bar(v.env.platform) }) { v =>
+            v.screen("gift", native.Screen { title: "Donation", tint: look.blood, background: look.paper }) { v =>
                 v.on_back(.Close)
                 gift(s, s.open.to_u64(), mut v, look)
             }

@@ -55,6 +55,28 @@ The same Blood sources are compiled in three ways, and all of them speak the wor
 
 **Hot reload.** The new module calls `run` again. The host asks the old engine for its state as JSON, starts the new engine, gives it the state and draws. The root view, the screen edges and the keyboard state are kept, so nothing blinks. If the state no longer fits, the app starts fresh. If the code doesn't compile, the phone shows the compiler's message until it does.
 
+## What iOS and Android need
+
+The app says the same thing for both. These differences are handled in Blood, so the tests see them.
+
+- **The bar's color.** Without a color, iOS draws its own opaque bar. So the bar always gets the color of the page. When the page slides under it on iOS 26 and later, it is clear, and the system makes it glass.
+- **The top of a page.** iOS pushes a page down below its bar and then calls that place minus the bar's height, not zero. The bar reports its height, and Blood adds it to every `scroll_to`.
+- **After the keyboard.** When the keyboard goes away, React Native moves an iOS page to zero, which is under the bar. `scrollToOverflowEnabled` stops that while the page is at its top. Blood looks again a moment after a field loses the keyboard, and brings the page back if it was left past its end.
+- **The bottom of a page.** iOS adds the home indicator's height to a page by itself. The library takes `v.env.bottom` off the page's own bottom padding there, so it isn't counted twice.
+- **The status bar.** On Android every screen says if its icons are light or dark, because each new screen sets them again. On iOS a screen may do that only if `Info.plist` allows it. Expo Go's doesn't, and shows an error. So there the host sets the icons for the whole app.
+- **Screen readers.** VoiceOver skips a text whose paragraph isn't marked `accessible`. React Native's `Text` does that in JavaScript, so here Blood does.
+- **`cmds.animate()` and screens.** React Native's layout animation also fades out whatever leaves the tree, and holds it back until it is gone. A sheet that closes in that step would turn blank first and slide away after. So the step tells the host if a screen comes or goes, and the host leaves that part of the animation out.
+
+## Speed
+
+A step has three costs: Blood's own work, the host's calls, and Fabric with its layout. In a release build with 500 rows, Blood's part is about 0.4 ms. The rest is Fabric, and React Native pays that too. So the difference to React Native is React's own work: running components and comparing elements.
+
+After a change in one of 500 rows, most of the time goes to Fabric, which clones the other 499 and usually lays them out again. `v.list` avoids that, because only the rows on screen exist.
+
+The JavaScript copy does the same work about 60 times slower. That is why it is only for development and for updates over the air.
+
+`examples/speed` compares the two.
+
 ## Rules
 
 Breaking one of these breaks the design.

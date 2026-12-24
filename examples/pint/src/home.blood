@@ -16,14 +16,14 @@ priv fn hero(s: State, mut v: native.View<Msg>, look: Look) {
     v.row("hero", native.Style { gap: 22.0, align: .Center }) { v =>
         bag(s, mut v, look)
         v.col("when", native.Style { flex: 1.0 }) { v =>
-            let font = heavy(mut v)
             if left > 0 {
-                v.text("days", "$left", native.Style { font, weight: .Bold, font_size: 112.0, line_height: 112.0, letter_spacing: -3.0, color: look.ink, tabular: true })
+                let font_size = if left > 99 { 84.0 } else { 112.0 }
+                v.text("days", "$left", native.Style { font: .Condensed, weight: .Bold, font_size, line_height: 112.0, letter_spacing: -3.0, color: look.ink, tabular: true })
                 v.text("until", if left == 1 { "day until you can give again" } else { "days until you can give again" }, native.Style { font_size: 17.0, line_height: 23.0, color: look.ink })
                 let on = long_date(v, now + left * DAY)
                 v.text("date", on, native.Style { font_size: 15.0, line_height: 21.0, color: look.soft, margin_top: 6.0 })
             } else {
-                v.text("today", "Ready", native.Style { font, weight: .Bold, font_size: 64.0, line_height: 66.0, letter_spacing: -1.5, color: look.ink })
+                v.text("today", "Ready", native.Style { font: .Condensed, weight: .Bold, font_size: 64.0, line_height: 66.0, letter_spacing: -1.5, color: look.ink })
                 v.text("until", "You can give today", native.Style { font_size: 17.0, line_height: 23.0, color: look.ink })
             }
         }
@@ -53,8 +53,7 @@ priv fn bag(s: State, mut v: native.View<Msg>, look: Look) {
 
 priv fn sticker(group: u64, mut v: native.View<Msg>) {
     v.col("sticker", native.Style { width: 124.0, background: LABEL, radius: 5.0, padding_x: 10.0, padding_top: 4.0, padding_bottom: 9.0 }) { v =>
-        let font = heavy(mut v)
-        v.text("group", letters(group), native.Style { font, weight: .Bold, font_size: 72.0, line_height: 74.0, color: LABEL_INK, letter_spacing: -2.0 })
+        v.text("group", letters(group), native.Style { font: .Condensed, weight: .Bold, font_size: 72.0, line_height: 74.0, color: LABEL_INK, letter_spacing: -2.0 })
         v.text("rh", if positive(group) { "Rh positive" } else { "Rh negative" }, native.Style { font_size: 13.0, line_height: 17.0, weight: .Bold, color: LABEL_INK })
         v.row("bars", native.Style { height: 22.0, margin_top: 7.0, gap: 1.6, align: .Stretch }) { v =>
             let widths: Vec<f32> = [2.0, 1.0, 3.0, 1.0, 1.0, 2.0, 4.0, 1.0, 2.0, 1.0, 1.0, 3.0, 1.0, 2.0, 1.0, 4.0, 1.0, 1.0, 2.0, 3.0, 1.0, 2.0, 1.0, 1.0, 3.0]
@@ -80,11 +79,10 @@ priv fn users(s: State, mut v: native.View<Msg>, look: Look) {
         v.role(.Button)
         v.text("title", "Who can use it", native.Style { font_size: 17.0, weight: .Semibold, color: look.ink })
         v.row("groups", native.Style { gap: 6.0 }) { v =>
-            let font = narrow(mut v)
             for to in 0..8 {
                 let fits = gives(s.group, to)
                 v.col("$to", native.Style { flex: 1.0, height: 38.0, radius: 7.0, align: .Center, justify: .Center, background: if fits { look.blood } else { look.paper } }) { v =>
-                    v.text("name", group_name(to), native.Style { font, weight: .Bold, font_size: 16.0, color: if fits { native.WHITE } else { look.soft } })
+                    v.text("name", group_name(to), native.Style { font: .Condensed, weight: .Bold, font_size: 16.0, color: if fits { native.WHITE } else { look.soft } })
                 }
             }
         }

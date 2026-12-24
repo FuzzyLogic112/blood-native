@@ -24,6 +24,10 @@ enum Op {
 }
 
 const REORDER = 256
+const BOUNCY = 1
+const SCREEN_COMES = 2
+const SCREEN_GOES = 4
+const FADE = { type: 'easeInEaseOut', property: 'opacity' }
 const ROOT_VIEW = 'RNCSafeAreaProvider'
 
 enum Kind {
@@ -413,15 +417,13 @@ export class Host {
           break
         case Op.Animate: {
           const duration = out.num()
-          const type = out.word() ? 'spring' : 'easeInEaseOut'
-          const move = type === 'spring' ? { type, springDamping: 0.7 } : { type }
+          const kind = out.word()
+          const config: Record<string, unknown> = { duration }
+          config.update = kind & BOUNCY ? { type: 'spring', springDamping: 0.7 } : { type: 'easeInEaseOut' }
+          if (!(kind & SCREEN_COMES)) config.create = FADE
+          if (!(kind & SCREEN_GOES)) config.delete = FADE
           fabric.configureNextLayoutAnimation?.(
-            {
-              duration,
-              create: { type: 'easeInEaseOut', property: 'opacity' },
-              update: move,
-              delete: { type: 'easeInEaseOut', property: 'opacity' },
-            },
+            config,
             () => {},
             () => {},
           )

@@ -351,7 +351,7 @@ export class DomFabric {
     for (const element of this.root.querySelectorAll('.bn-view, .bn-text, .bn-image')) {
       const old = before.get(element)
       if (!old) {
-        if (before.has(element.parentElement!)) element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: config.duration })
+        if (config.create && before.has(element.parentElement!)) element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: config.duration })
         continue
       }
       const now = element.getBoundingClientRect()

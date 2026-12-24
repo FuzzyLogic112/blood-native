@@ -8,6 +8,7 @@
 <p align="center"><b>Write iOS and Android apps in Blood. Real native views, run with Expo.</b></p>
 
 <p align="center">
+<a href="https://www.npmjs.com/package/blood-native"><img src="https://img.shields.io/npm/v/blood-native?style=flat&label=npm&color=C4122F&labelColor=16090C" alt="Version on npm"></a>
 <a href="#license"><img src="https://img.shields.io/badge/license-MIT-C4122F?style=flat&labelColor=16090C" alt="MIT license"></a>
 <a href="https://blood-lang.org"><img src="https://img.shields.io/badge/Blood-0.0.20-C4122F?style=flat&labelColor=16090C" alt="Blood 0.0.20"></a>
 <a href="https://docs.expo.dev"><img src="https://img.shields.io/badge/Expo_SDK-58-C4122F?style=flat&labelColor=16090C" alt="Expo SDK 58"></a>
@@ -21,8 +22,8 @@
 <tr>
 <td width="33%" valign="top">
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/assets/pint-home-dark.png">
-<img src="docs/assets/pint-home.png" width="250" alt="Pint, a blood donation diary, on Android: a blood bag, the days until the next donation and the list of past ones">
+<source media="(prefers-color-scheme: dark)" srcset="docs/assets/pint-home-ios-dark.png">
+<img src="docs/assets/pint-home-ios.png" width="250" alt="Pint, a blood donation diary, on an iPhone: a blood bag, the days until the next donation and the list of past ones">
 </picture><br>
 <b>Pint</b><br>
 A donation diary with screens, a sheet, a form and springs. The whole app is Blood.<br>
@@ -31,7 +32,7 @@ A donation diary with screens, a sheet, a form and springs. The whole app is Blo
 <td width="33%" valign="top">
 <picture>
 <source media="(prefers-color-scheme: dark)" srcset="docs/assets/pint-log-dark.png">
-<img src="docs/assets/pint-log.png" width="250" alt="The sheet for a new donation, with the keyboard open">
+<img src="docs/assets/pint-log.png" width="250" alt="The sheet for a new donation on Android, with the keyboard open">
 </picture><br>
 <b>Native parts</b><br>
 The sheet, the text field and the switch are real controls, not drawings of them.<br>
@@ -40,7 +41,7 @@ The sheet, the text field and the switch are real controls, not drawings of them
 <td width="33%" valign="top">
 <picture>
 <source media="(prefers-color-scheme: dark)" srcset="docs/assets/news-dark.png">
-<img src="docs/assets/news.png" width="250" alt="A news reader with a long list of stories">
+<img src="docs/assets/news.png" width="250" alt="A news reader on Android with a long list of stories">
 </picture><br>
 <b>News</b><br>
 500 stories in one list. Only the rows on screen exist, and only they ask for data.<br>
@@ -49,31 +50,22 @@ The sheet, the text field and the switch are real controls, not drawings of them
 </tr>
 </table>
 
-[Start](#start) · [An app](#an-app) · [Hot reload](#hot-reload) · [What you get](#what-you-get) · [Where it runs](#where-it-runs) · [How it works](#how-it-works) · [Limits](#limits) · [Guide](docs/GUIDE.md)
+[Start](#start) · [An app](#an-app) · [Hot reload](#hot-reload) · [What you get](#what-you-get) · [Where it runs](#where-it-runs) · [Speed](#speed) · [How it works](#how-it-works) · [Limits](#limits) · [Guide](docs/GUIDE.md)
 
 ## Start
 
 You need [Node](https://nodejs.org) 22.13 or newer, [Blood](https://blood-lang.org), and a clang that can write WebAssembly (`brew install llvm lld`, or the NDK from Android Studio).
 
-To build your own copy of the app instead of using Expo Go, you also need Xcode or Android Studio.
-
-Blood Native isn't on npm yet, so make your app from this repository:
-
 ```sh
-git clone https://github.com/erkamyaman/blood-native
-cd blood-native && npm install
-node packages/blood-native/bin/blood-native.mjs doctor
-node packages/blood-native/bin/blood-native.mjs new ../my-app
-```
-
-`doctor` checks your tools and says what is missing. `new` writes the app and installs its packages. Then start it:
-
-```sh
-cd ../my-app
+npx blood-native doctor
+npx blood-native new my-app
+cd my-app
 npx expo start
 ```
 
-Scan the QR code with Expo Go, or press `i` or `a` for a simulator. The app is `src/main.blood`.
+`doctor` checks your tools and says what is missing. `new` writes the app and installs its packages. Then scan the QR code with Expo Go, or press `i` or `a` for a simulator. The app is `src/main.blood`.
+
+To build your own copy of the app instead of using Expo Go, you also need Xcode or Android Studio: `npx expo run:ios` or `npx expo run:android`.
 
 [Guide](docs/GUIDE.md) · [For coding agents](template/AGENTS.md) · [Architecture](docs/ARCHITECTURE.md)
 
@@ -148,7 +140,7 @@ Save a `.blood` file and the phone follows, with its state kept. In Expo Go on a
 | --- | --- |
 | Do I need to know React Native? | No. Its layout documentation helps, because the style names are nearly the same. |
 | Can I use React components? | No. React never runs. Expo's native modules work. |
-| Which apps should I read first? | [`counter`](examples/counter) is 34 lines, [`news`](examples/news) is 161, [`pint`](examples/pint) is 512. |
+| Which apps should I read first? | [`counter`](examples/counter) is 34 lines, [`news`](examples/news) is 160, [`pint`](examples/pint) is 501. |
 | Can my coding agent write this? | Every new app has an [`AGENTS.md`](template/AGENTS.md) that explains Blood and this library. |
 | Do I need a Mac? | For iOS builds, yes. |
 
@@ -156,13 +148,30 @@ Save a `.blood` file and the phone follows, with its state kept. In Expo Go on a
 
 What was tried so far, on one Mac:
 
-| | Android | iOS |
+| | iOS | Android |
 | --- | --- | --- |
-| Expo Go | Emulator, Android 16: a new app, Pint, hot reload | Not tried yet |
-| Release build | Emulator, Android 16: Pint, News and Counter as machine code | Pint builds for the simulator. **Not run yet.** |
+| Expo Go | Simulator, iOS 27.2: a new app, Pint, hot reload | Emulator, Android 16: a new app, Pint, hot reload |
+| Release build | Simulator, iOS 27.2: Pint and News as machine code | Emulator, Android 16: Pint, News and Counter as machine code |
 | A real phone | Not tried yet | Not tried yet |
 
-In the release build of Pint, the compiled app with its logic, view tree, diff and springs is a library of 378 KB. The rest of the 30 MB is React Native, Expo and the JavaScript copy.
+In the Android release build of Pint, the compiled app with its logic, view tree, diff and springs is a library of 384 KB. The rest of the 30 MB is React Native, Expo and the JavaScript copy.
+
+## Speed
+
+In a release build, one update is less work than in React Native. Both had the same screen, 500 rows in a plain scroll view, on an iPhone 18 Pro simulator on an M4 Mac:
+
+| | Open 500 rows | Change 1 row | Change all 500 rows |
+| --- | --- | --- | --- |
+| **Blood Native** | 12.8 ms | 5.9 ms | 8.4 ms |
+| React Native, rows in `memo` | 21.1 ms | 8.3 ms | 18.6 ms |
+| React Native, plain rows | 21.3 ms | 14.4 ms | 18.2 ms |
+| Blood Native as JavaScript, as in Expo Go | 50.4 ms | 28.6 ms | 39.4 ms |
+
+A release build needs about 45 to 70 percent of the time that React Native with `memo` needs. While you develop, your code runs as JavaScript and is slower than React Native.
+
+The numbers are the time on the JavaScript thread for one update, with React Native's own layout in it: the middle of three to six launches with 221 updates each.
+
+Scrolling and moving between screens is the same native code in both. A real phone, the start of the app and memory have not been measured. [Run it yourself](examples/speed)
 
 ## How it works
 
@@ -198,7 +207,7 @@ In this repository, `npm test` runs all tests and `npm run check` checks the typ
 ## Limits
 
 - **It is an early alpha,** made on 24 December 2026. Names can change. Blood itself is pre-alpha and says so.
-- **iOS builds, but nobody has seen it run yet.**
+- **It was tried on a simulator and an emulator,** not on a real phone yet.
 - **Android needs a 64-bit ARM phone** with Android 9 or later. iOS needs 17 or later.
 - **Rows of a long list share one height.**
 - **There are no tabs, drag gestures or video yet,** and no way to use another library's native view.

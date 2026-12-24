@@ -1,23 +1,34 @@
 namespace native
 
 @derive(Eq)
-enum NavMsg { Done, Saved }
+enum NavMsg { Done, Saved, Up, Typed(str) }
 
 struct Nav {
     look: Presentation = .Push
     scrolls: bool = false
     open: bool = true
+    paper: Color = Color { argb: 0 }
+    foot: f32 = 20.0
+    name: str = ""
 }
 
 priv fn draw_nav(s: Nav, mut v: View<NavMsg>) {
     v.stack("nav") { v =>
-        v.screen("home", Screen { title: "Home" }) { v => v.text("label", "Home", Style {}) }
+        v.screen("home", Screen { title: "Home", background: s.paper }) { v => v.text("label", "Home", Style {}) }
         if s.open {
-            v.screen("top", Screen { title: "Top", presentation: s.look, right: "Save" }) { v =>
+            v.screen("top", Screen { title: "Top", presentation: s.look, right: "Save", background: s.paper }) { v =>
                 v.on_back(.Done)
                 v.on_right(.Saved)
                 if s.scrolls {
-                    v.scroll("page", Style {}) { v => v.text("label", "Top", Style {}) }
+                    let padding_bottom = v.env.bottom + s.foot
+                    v.scroll("page", Style { padding_bottom }) { v =>
+                        v.text("label", "Top", Style {})
+                        v.field("name", s.name, Field {}, Style {}) { move t => .Typed(move t) }
+                        v.col("up", Style {}) { v =>
+                            v.on_press(.Up)
+                            v.text("label", "Up", Style {})
+                        }
+                    }
                 } else {
                     v.text("label", "Top", Style {})
                 }
@@ -27,9 +38,11 @@ priv fn draw_nav(s: Nav, mut v: View<NavMsg>) {
 }
 
 priv fn on_nav(mut s: Nav, move msg: NavMsg, mut cmds: Cmds<NavMsg>) {
-    match msg {
+    match move msg {
         .Done => { s.open = false }
         .Saved => { s.open = false }
+        .Up => cmds.scroll_to("nav/top/page", 0.0)
+        .Typed(t) => { s.name = move t }
     }
 }
 
@@ -78,7 +91,8 @@ test "status bar icons follow the theme on Android" {
     let dark = Test.open_in<Nav, NavMsg>(Nav {}, Env { platform: .Android, dark: true }, draw_nav, on_nav)
     assert dark.prop("nav/home", "statusBarStyle") == "light"
     let ios = Test.open<Nav, NavMsg>(Nav {}, draw_nav, on_nav)
-    assert ios.prop("nav/home", "statusBarStyle") == "auto"
+    assert ios.prop("nav/home", "statusBarStyle") == ""
+    assert ios.called("statusbar", "style") == "[\"auto\"]"
 }
 
 test "a screen without a background is not see-through" {
@@ -86,6 +100,81 @@ test "a screen without a background is not see-through" {
     assert light.prop("nav/home", "backgroundColor") == "#${WHITE.argb}"
     let dark = Test.open_in<Nav, NavMsg>(Nav {}, Env { dark: true }, draw_nav, on_nav)
     assert dark.prop("nav/home", "backgroundColor") == "#${BLACK.argb}"
+}
+
+test "a bar without a color matches its page, or is glass with the page under it" {
+    let paper = rgb(0xF3F4F6)
+    for os in [18u32, 27] {
+        let t = Test.open_in<Nav, NavMsg>(Nav { paper, scrolls: true }, Env { os }, draw_nav, on_nav)
+        assert t.prop("nav/home/~header", "backgroundColor") == "#${paper.argb}"
+        assert t.prop("nav/top/~header", "backgroundColor") == if os == 27 { "#0" } else { "#${paper.argb}" }
+    }
+    let android = Test.open_in<Nav, NavMsg>(Nav { paper, scrolls: true }, Env { platform: .Android }, draw_nav, on_nav)
+    assert android.prop("nav/top/~header", "backgroundColor") == "#${paper.argb}"
+    let bare = Test.open_in<Nav, NavMsg>(Nav {}, Env { dark: true }, draw_nav, on_nav)
+    assert bare.prop("nav/home/~header", "backgroundColor") == "#${BLACK.argb}"
+}
+
+test "the space under the last row is the same on every phone" {
+    let end = "nav/top/page/~content"
+    let ios = Test.open<Nav, NavMsg>(Nav { scrolls: true }, draw_nav, on_nav)
+    assert ios.prop(end, "paddingBottom") == "20.0"
+    let android = Test.open_in<Nav, NavMsg>(Nav { scrolls: true }, Env { platform: .Android }, draw_nav, on_nav)
+    assert android.prop(end, "paddingBottom") == "54.0"
+    let sheet = Test.open<Nav, NavMsg>(Nav { scrolls: true, look: .Sheet }, draw_nav, on_nav)
+    assert sheet.prop(end, "paddingBottom") == "54.0"
+    let tight = Test.open<Nav, NavMsg>(Nav { scrolls: true, foot: -30.0 }, draw_nav, on_nav)
+    assert tight.prop(end, "paddingBottom") == "0.0"
+}
+
+test "a page under the bar may sit above zero only while it is near its top" {
+    let page = "nav/top/page"
+    let t = Test.open<Nav, NavMsg>(Nav { scrolls: true }, draw_nav, on_nav)
+    assert t.prop(page, "scrollToOverflowEnabled") == "true"
+    t.scroll_to(page, -168.0)
+    assert t.prop(page, "scrollToOverflowEnabled") == "true"
+    t.scroll_to(page, 40.0)
+    assert t.prop(page, "scrollToOverflowEnabled") == "false"
+    t.scroll_to(page, -12.0)
+    assert t.prop(page, "scrollToOverflowEnabled") == "true"
+    let android = Test.open_in<Nav, NavMsg>(Nav { scrolls: true }, Env { platform: .Android }, draw_nav, on_nav)
+    assert android.prop(page, "scrollToOverflowEnabled") == ""
+    let sheet = Test.open<Nav, NavMsg>(Nav { scrolls: true, look: .Sheet }, draw_nav, on_nav)
+    assert sheet.prop(page, "scrollToOverflowEnabled") == ""
+}
+
+test "scrolling to the top stops below the bar" {
+    let page = "nav/top/page"
+    let t = Test.open<Nav, NavMsg>(Nav { scrolls: true }, draw_nav, on_nav)
+    t.bar_height("nav/top", 168.0)
+    t.bar_height("nav/top", 116.0)
+    t.scroll_to(page, 300.0)
+    t.tap("nav/top/page/up")
+    assert t.screen.commands[0].ends_with("scrollTo [0.0,-168.0,true]")
+    assert t.prop(page, "scrollToOverflowEnabled") == "true"
+    let android = Test.open_in<Nav, NavMsg>(Nav { scrolls: true }, Env { platform: .Android }, draw_nav, on_nav)
+    android.scroll_to(page, 300.0)
+    android.tap("nav/top/page/up")
+    assert android.screen.commands[0].ends_with("scrollTo [0.0,0.0,true]")
+}
+
+test "a short page goes back below the bar when the keyboard closes" {
+    let page = "nav/top/page"
+    let t = Test.open<Nav, NavMsg>(Nav { scrolls: true }, draw_nav, on_nav)
+    t.bar_height("nav/top", 168.0)
+    t.focus("nav/top/page/name")
+    t.scroll_in(page, 0.0, 400.0)
+    t.bar_height("nav/top", 116.0)
+    t.blur("nav/top/page/name")
+    t.wait(100.0)
+    assert t.screen.commands[0].ends_with("scrollTo [0.0,-116.5,true]")
+    let long = Test.open<Nav, NavMsg>(Nav { scrolls: true }, draw_nav, on_nav)
+    long.bar_height("nav/top", 168.0)
+    long.focus("nav/top/page/name")
+    long.scroll_in(page, 300.0, 2000.0)
+    long.blur("nav/top/page/name")
+    long.wait(100.0)
+    assert long.screen.commands.len() == 0
 }
 
 test "a header button and a swipe both close the screen" {

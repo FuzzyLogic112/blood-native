@@ -54,7 +54,7 @@ pub enum TextAlign { Auto, Left, Center, Right }
 pub enum Line { None, Under, Through }
 
 @derive(Copy, Eq)
-pub enum Font { System, Mono, Serif, Rounded, Named(u32) }
+pub enum Font { System, Mono, Serif, Rounded, Condensed, Named(u32) }
 
 @derive(Copy, Eq)
 pub struct Style {

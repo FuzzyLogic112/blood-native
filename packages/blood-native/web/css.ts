@@ -17,6 +17,7 @@ const FONTS: Record<string, string> = {
   'ui-rounded': 'ui-rounded, "SF Pro Rounded", system-ui, sans-serif',
   'ui-monospace': 'ui-monospace, "SF Mono", Menlo, monospace',
   'ui-serif': 'ui-serif, "New York", Georgia, serif',
+  SystemCondensed: '"SF Pro", system-ui, sans-serif',
 }
 
 export function color(argb: number): string {
@@ -64,6 +65,7 @@ export function css(props: Props, text: boolean): Props {
         break
       case 'fontFamily':
         out.fontFamily = FONTS[value] ?? value
+        if (value === 'SystemCondensed') out.fontStretch = '75%'
         break
       case 'fontVariant':
         out.fontVariantNumeric = value.join(' ')

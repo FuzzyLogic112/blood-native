@@ -1,0 +1,22 @@
+namespace app
+
+test "it opens 500 rows, changes one, then all" {
+    let s = State {}
+    for _ in 0..41 { change(mut s) }
+    assert s.counts.len() == ROWS
+    assert s.counts[294] == 0
+    change(mut s)
+    assert s.counts[294] == 1
+    assert s.counts[295] == 0
+    for _ in 42..142 { change(mut s) }
+    assert s.counts[294] == 2
+    assert s.counts[295] == 1
+}
+
+test "every row is on the page" {
+    let s = State {}
+    change(mut s)
+    let t = native.Test.open<State, Msg>(move s, draw, on)
+    assert t.text("list/row499/name") == "Row 499"
+    assert t.text("list/row499/count") == "0"
+}

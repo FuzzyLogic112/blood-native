@@ -53,6 +53,13 @@ pub fn Tree.find(t: Tree, id: Id) -> u32 {
     NONE
 }
 
+pub fn Tree.lacks_screen(t: Tree, other: Tree) -> bool {
+    for i in 0..other.nodes.len() {
+        if other.nodes[i].flags & F_SCREEN != 0 && t.find(other.nodes[i].id) == NONE { return true }
+    }
+    false
+}
+
 pub fn Tree.find_slot(t: Tree, slot: u32) -> u32 {
     for i in 0..t.nodes.len() {
         if t.nodes[i].slot == slot { return i.to_u32() }

@@ -114,6 +114,7 @@ priv fn font_name(f: Font, p: Platform) -> u32 {
         .Mono => if android { S_MONOSPACE } else { S_UI_MONOSPACE }
         .Serif => if android { S_SERIF } else { S_UI_SERIF }
         .Rounded => if android { NO_NAME } else { S_UI_ROUNDED }
+        .Condensed => if android { S_SANS_SERIF_CONDENSED } else { S_SYSTEM_CONDENSED }
         .Named(id) => NAME_COUNT + id
     }
 }

@@ -83,7 +83,7 @@ pub fn site(url: str) -> str {
 pub fn draw(s: State, mut v: native.View<Msg>) {
     let look = Look.of(v.env.dark)
     v.stack("nav") { v =>
-        v.screen("top", native.Screen { title: "Top stories", large_title: true, background: look.paper, bar: if v.env.platform is .Android { look.paper } else { native.CLEAR } }) { v =>
+        v.screen("top", native.Screen { title: "Top stories", large_title: true, background: look.paper }) { v =>
             v.refresh("pull", s.loading && !s.ids.is_empty(), look.blood, .Pull) { v =>
                 if s.ids.is_empty() { empty(s, mut v, look) } else { stories(s, mut v, look) }
             }
@@ -133,8 +133,7 @@ priv fn row(story: Story, i: u64, seen: bool, mut v: native.View<Msg>, look: Loo
         v.on_press(.Open(story.id))
         v.on_long_press(.Share(story.id))
         v.role(.Link)
-        let font = v.font(if v.env.platform is .Android { "sans-serif-condensed" } else { "HelveticaNeue-CondensedBold" })
-        v.lines("rank", "${i + 1}", 1, native.Style { width: 42.0, font, weight: .Bold, font_size: 25.0, line_height: 28.0, color: if i < 3 { look.blood } else { look.soft }, tabular: true })
+        v.lines("rank", "${i + 1}", 1, native.Style { width: 42.0, font: .Condensed, weight: .Bold, font_size: 25.0, line_height: 28.0, color: if i < 3 { look.blood } else { look.soft }, tabular: true })
         v.col("about", native.Style { flex: 1.0, gap: 4.0 }) { v =>
             v.lines("title", story.title, 2, native.Style { font_size: 17.0, line_height: 22.0, weight: .Medium, color: if seen { look.soft } else { look.ink } })
             v.lines("meta", "${site(story.url)}, ${story.score} points, ${story.descendants} comments", 1, native.Style { font_size: 14.0, line_height: 19.0, color: look.soft })

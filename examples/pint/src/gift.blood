@@ -7,8 +7,7 @@ pub fn gift(s: State, index: u64, mut v: native.View<Msg>, look: Look) {
     let bottom = v.env.bottom + 24.0
     v.scroll("page", native.Style { padding_x: 20.0, padding_top: 20.0, padding_bottom: bottom, gap: 26.0 }) { v =>
         v.col("head", native.Style { gap: 4.0 }) { v =>
-            let font = heavy(mut v)
-            v.text("place", g.place, native.Style { font, weight: .Bold, font_size: 44.0, line_height: 47.0, letter_spacing: -1.0, color: look.ink })
+            v.text("place", g.place, native.Style { font: .Condensed, weight: .Bold, font_size: 44.0, line_height: 47.0, letter_spacing: -1.0, color: look.ink })
             let on = long_date(v, g.at)
             v.text("date", on, native.Style { font_size: 17.0, line_height: 23.0, color: look.soft })
         }

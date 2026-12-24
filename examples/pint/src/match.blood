@@ -44,8 +44,7 @@ priv fn tile(s: State, group: u64, mut v: native.View<Msg>, look: Look) {
         v.on_press(.Pick(group))
         v.role(.Button)
         v.label(group_name(group))
-        let font = heavy(mut v)
-        v.text("name", letters(group), native.Style { font, weight: .Bold, font_size: 52.0, line_height: 54.0, letter_spacing: -1.5, color: ink })
+        v.text("name", letters(group), native.Style { font: .Condensed, weight: .Bold, font_size: 52.0, line_height: 54.0, letter_spacing: -1.5, color: ink })
         v.text("rh", if solid { "Rh positive" } else { "Rh negative" }, native.Style { font_size: 13.0, line_height: 17.0, weight: .Semibold, color: ink })
         if group == s.picked { v.space("me", native.Style { position: .Absolute, right: 12.0, top: 12.0, width: 14.0, height: 14.0, radius: 7.0, background: look.blood }) }
     }

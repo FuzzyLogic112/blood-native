@@ -20,6 +20,10 @@ pub const OP_BACK: u32 = 17
 
 pub const REORDER: u32 = 256
 
+pub const A_BOUNCY: u32 = 1
+pub const A_SCREEN_COMES: u32 = 2
+pub const A_SCREEN_GOES: u32 = 4
+
 pub const T_NULL: u32 = 0
 pub const T_NUM: u32 = 1
 pub const T_TRUE: u32 = 2

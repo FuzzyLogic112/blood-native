@@ -33,6 +33,7 @@ test('a donation is typed and saved from the sheet', async () => {
   await app.type('Blood bank')
   await app.tap('Save')
   assert.equal(screens(), 1)
+  assert.deepEqual(Object.keys(app.fabric.animation).sort(), ['create', 'duration', 'update'])
   assert.ok(app.says('Blood bank'))
   assert.ok(app.says('10 pints'))
   await wait(150)

@@ -36,6 +36,9 @@ pub struct Scroll {
     first: u64 = 0
     last: u64 = 0
     turn: u32 = 0
+    long: f32 = 0.0
+    page: bool = false
+    over: bool = true
 }
 
 pub struct Task {
@@ -264,8 +267,14 @@ pub fn View.space<Msg>(mut v: View<Msg>, key: str, s: Style) { let _ = v.leaf(ke
 
 pub fn View.text<Msg>(mut v: View<Msg>, key: str, text: str, s: Style) { v.lines(key, text, 0, s) }
 
-pub fn View.lines<Msg>(mut v: View<Msg>, key: str, text: str, max: u32, s: Style) {
+priv fn View.paragraph<Msg>(mut v: View<Msg>, key: str, s: Style) -> u32 {
     let i = v.begin(key, V_TEXT, v.inked(s))
+    if v.env.platform is .Ios { v.set_bool(i, K_ACCESSIBLE, true) }
+    i
+}
+
+pub fn View.lines<Msg>(mut v: View<Msg>, key: str, text: str, max: u32, s: Style) {
+    let i = v.paragraph(key, s)
     if max > 0 {
         v.set_num(i, K_NUMBER_OF_LINES, max.to_f32())
     }
@@ -280,7 +289,7 @@ pub fn View.raw<Msg>(mut v: View<Msg>, key: str, text: str) {
 }
 
 pub fn View.rich<Msg>(mut v: View<Msg>, key: str, s: Style, body: |mut View<Msg>| -> ()) {
-    let _ = v.begin(key, V_TEXT, v.inked(s))
+    let _ = v.paragraph(key, s)
     defer v.close()
     if !v.skips() { body(mut v) }
 }
@@ -308,6 +317,13 @@ pub fn View.pressable<Msg>(mut v: View<Msg>, i: u64) {
     v.tree.nodes[i].flags |= F_PRESS
     v.set_bool(i.to_u32(), K_COLLAPSABLE, false)
     v.set_bool(i.to_u32(), K_ACCESSIBLE, true)
+    if v.role_at(i) == NONE { v.set_name(i.to_u32(), K_ACCESSIBILITY_ROLE, S_BUTTON) }
+}
+
+priv fn View.role_at<Msg>(v: View<Msg>, i: u64) -> u32 {
+    let at = v.tree.nodes[i].attrs
+    while at != NONE && v.tree.attrs[at.to_u64()].key != K_ACCESSIBILITY_ROLE { at = v.tree.attrs[at.to_u64()].next }
+    at
 }
 
 pub fn View.pressed<Msg>(v: View<Msg>) -> bool { v.parent_id() == v.pressed }
@@ -315,9 +331,8 @@ pub fn View.pressed<Msg>(v: View<Msg>) -> bool { v.parent_id() == v.pressed }
 pub fn View.button<Msg>(mut v: View<Msg>, key: str, label: str, move msg: Msg, s: Style) {
     let align: Align = if s.align is .Auto { .Center } else { s.align }
     let justify: Justify = if s.justify is .Auto { .Center } else { s.justify }
-    let i = v.begin(key, V_VIEW, s.box_part(align, justify))
+    let _ = v.begin(key, V_VIEW, s.box_part(align, justify))
     v.on_press(move msg)
-    v.set_name(i, K_ACCESSIBILITY_ROLE, S_BUTTON)
     v.text("label", label, s.type_part())
     v.close()
 }
@@ -365,12 +380,14 @@ pub enum Role { Button, Link, Header, Image, Switch, Checkbox }
 
 pub fn View.role<Msg>(mut v: View<Msg>, role: Role) {
     let i = v.parent()
-    v.set_name(i, K_ACCESSIBILITY_ROLE, match role {
+    let name = match role {
         .Button => S_BUTTON
         .Link => S_LINK
         .Header => S_HEADER
         .Image => S_IMAGE
         .Switch => S_SWITCH
         .Checkbox => S_CHECKBOX
-    })
+    }
+    let at = v.role_at(i.to_u64())
+    if at == NONE { v.set_name(i, K_ACCESSIBILITY_ROLE, name) } else { v.tree.attrs[at.to_u64()].bits = name }
 }

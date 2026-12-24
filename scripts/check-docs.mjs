@@ -4,7 +4,7 @@ import { blood } from '../packages/blood-native/tools/compile.mjs'
 import { openProject, repository, syncProject } from '../packages/blood-native/tools/project.mjs'
 import { runTests } from '../packages/blood-native/tools/test.mjs'
 
-const PAGES = ['README.md', 'docs/GUIDE.md', 'template/AGENTS.md']
+const PAGES = ['README.md', 'packages/blood-native/README.md', 'docs/GUIDE.md', 'template/AGENTS.md']
 const work = join(repository, '.build/docs')
 
 export function readPage(text) {

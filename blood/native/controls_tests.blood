@@ -107,6 +107,48 @@ test "an app without colors can be read in both themes" {
     }
 }
 
+priv fn draw_roles(s: Form, mut v: View<FormMsg>) {
+    v.row("plain", Style {}) { v =>
+        v.on_press(.Save)
+        v.on_long_press(.Close)
+    }
+    v.row("before", Style {}) { v =>
+        v.role(.Link)
+        v.on_press(.Save)
+    }
+    v.row("after", Style {}) { v =>
+        v.on_press(.Save)
+        v.role(.Link)
+    }
+    v.button("save", "Save", .Save, Style {})
+    v.text("title", s.name, Style { font: .Condensed })
+}
+
+test "a screen reader hears that a view can be pressed" {
+    let t = Test.open<Form, FormMsg>(Form {}, draw_roles, on_form)
+    assert t.prop("plain", "accessibilityRole") == "button"
+    assert t.prop("before", "accessibilityRole") == "link"
+    assert t.prop("after", "accessibilityRole") == "link"
+    assert t.prop("save", "accessibilityRole") == "button"
+    let told: u64 = 0
+    for _ in t.sketch().split("accessibilityRole=") { told += 1 }
+    assert told == 5
+}
+
+test "a screen reader can read text on an iPhone" {
+    let ios = Test.open<Form, FormMsg>(Form {}, draw_bare, on_form)
+    for path in ["title", "rich", "save/label"] { assert ios.prop(path, "accessible") == "true" }
+    let android = Test.open_in<Form, FormMsg>(Form {}, Env { platform: .Android }, draw_bare, on_form)
+    assert android.prop("title", "accessible") == ""
+}
+
+test "the condensed font has a name on both phones" {
+    let ios = Test.open<Form, FormMsg>(Form {}, draw_roles, on_form)
+    assert ios.prop("title", "fontFamily") == "SystemCondensed"
+    let android = Test.open_in<Form, FormMsg>(Form {}, Env { platform: .Android }, draw_roles, on_form)
+    assert android.prop("title", "fontFamily") == "sans-serif-condensed"
+}
+
 test "an off switch can be seen in the dark" {
     let light = Test.open_in<Form, FormMsg>(Form {}, Env { platform: .Android }, draw_look, on_form)
     let dark = Test.open_in<Form, FormMsg>(Form {}, Env { platform: .Android, dark: true }, draw_look, on_form)

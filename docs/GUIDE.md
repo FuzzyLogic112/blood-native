@@ -134,7 +134,7 @@ priv fn heading(mut v: native.View<Msg>, text: str, note: str) {
 
 - **Colors** are `native.rgb(0xC4122F)`. `color.fade(0.5)` makes one see-through and `a.mix(b, 0.3)` blends two.
 - **Dark mode** works by itself until you choose colors. Text is black on a white page, or white on a dark one. `v.ink()` and `v.paper()` are those two colors. For your own, ask `v.env.dark`. The screen is drawn again when it changes.
-- **Fonts** are `.System`, `.Rounded`, `.Serif`, `.Mono`, or `v.font("Georgia")` for another font the phone has.
+- **Fonts** are `.System`, `.Rounded`, `.Serif`, `.Mono`, `.Condensed`, or `v.font("Georgia")` for another font the phone has.
 - **Edges:** `padding`, `padding_x`, `padding_top` and so on. `margin` and `radius` work the same way.
 - **Also there:** borders, shadows, a gradient (`background` and `gradient_to`), `opacity`, `move_x`, `move_y`, `scale`, `rotate`, `position: .Absolute` and `z`. [style.blood](../blood/native/style.blood) lists every field.
 
@@ -151,7 +151,7 @@ v.row("story", native.Style { padding: 16.0, press_opacity: 0.5 }) { v =>
 }
 ```
 
-`press_opacity`, `press_scale` and `press_background` apply while a finger is on the view, and `v.pressed()` tells you the same thing for anything else. `v.role` and `v.label` are what a screen reader says.
+`press_opacity`, `press_scale` and `press_background` apply while a finger is on the view, and `v.pressed()` tells you the same thing for anything else. `v.role` and `v.label` are what a screen reader says. A view that can be pressed is a button to it, unless you give it another role.
 
 ## Fields and switches
 
@@ -223,6 +223,8 @@ v.stack("nav") { v =>
 
 `on_back` is sent for the back button, the swipe, Android's back gesture and a sheet that is pulled down. Your `on` then changes the state so the screen is not drawn any more. `presentation` is `.Push`, `.Modal`, `.Sheet` or `.FullScreen`.
 
+The bar has the color of the page, or the one you give as `bar`. If the first thing in a screen is a scroll view or a list, the page slides under the bar on iOS, and from iOS 26 the bar is glass. `cmds.scroll_to` with `0.0` goes to the top of the page, just below the bar.
+
 ## The outside world
 
 Work that answers later is declared in `draw`, like a view. It starts when it first appears. When you stop drawing it, it is cancelled, and a request that is still running is aborted.
@@ -293,7 +295,7 @@ v.col("panel", native.Style { opacity: open, move_y: (1.0 - open) * 40.0 }) { v 
 
 There are `native.SMOOTH`, `native.SNAPPY` and `native.BOUNCY`, or give your own `native.Motion { stiffness: 300.0, damping: 20.0 }`. `v.spring_from` starts somewhere else the first time. With "Reduce motion" on, springs jump to the end.
 
-`cmds.animate()` asks the system to animate the next change of layout, such as a row that goes away.
+`cmds.animate()` asks the system to animate the next change of layout, such as a row that goes away. A screen that opens or closes in the same step keeps its own animation.
 
 ## Saving
 
@@ -324,7 +326,7 @@ test "adding a person" {
 | Call | What it does |
 | --- | --- |
 | `tap`, `press`, `release` | Touch the view at a path |
-| `type_text`, `submit`, `flip` | Use a field or a switch |
+| `type_text`, `submit`, `flip`, `focus`, `blur` | Use a field or a switch |
 | `back`, `swipe_back`, `pull`, `scroll_to` | Move around |
 | `wait(ms)`, `settle()` | Let timers and springs run |
 | `reply(module, status, body)` | Answer a call or a request (`"http"`, `"storage"`) |

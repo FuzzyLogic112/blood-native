@@ -25,7 +25,6 @@ expo-env.d.ts
 /packages/blood-native/template/
 /packages/blood-native/web/runtime.js
 /packages/blood-native/LICENSE
-/packages/blood-native/README.md
 
 # native build output
 /packages/blood-native/ios/*.a

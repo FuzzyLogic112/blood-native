@@ -306,6 +306,10 @@ priv fn Test.signal<S: std.Storable, Msg: std.Clone + std.Storable>(mut t: Test<
 
 pub fn Test.submit<S: std.Storable, Msg: std.Clone + std.Storable>(mut t: Test<S, Msg>, path: str) { t.event(path, E_SUBMIT_EDITING) }
 
+pub fn Test.focus<S: std.Storable, Msg: std.Clone + std.Storable>(mut t: Test<S, Msg>, path: str) { t.event(path, E_FOCUS) }
+
+pub fn Test.blur<S: std.Storable, Msg: std.Clone + std.Storable>(mut t: Test<S, Msg>, path: str) { t.event(path, E_BLUR) }
+
 pub fn Test.swipe_back<S: std.Storable, Msg: std.Clone + std.Storable>(mut t: Test<S, Msg>, path: str) { t.event(path, E_DISMISSED) }
 
 pub fn Test.pull<S: std.Storable, Msg: std.Clone + std.Storable>(mut t: Test<S, Msg>, path: str) {
@@ -330,15 +334,26 @@ pub fn Test.back<S: std.Storable, Msg: std.Clone + std.Storable>(mut t: Test<S, 
     t.feed(w)
 }
 
-pub fn Test.scroll_to<S: std.Storable, Msg: std.Clone + std.Storable>(mut t: Test<S, Msg>, path: str, y: f32) {
+pub fn Test.scroll_to<S: std.Storable, Msg: std.Clone + std.Storable>(mut t: Test<S, Msg>, path: str, y: f32) { t.scroll_in(path, y, 2000.0) }
+
+pub fn Test.scroll_in<S: std.Storable, Msg: std.Clone + std.Storable>(mut t: Test<S, Msg>, path: str, y: f32, long: f32) {
     let slot = t.slot(path)
     assert slot != NONE
+    t.numbers(slot, E_SCROLL, [0.0, y, 393.0, 852.0, long])
+}
+
+pub fn Test.bar_height<S: std.Storable, Msg: std.Clone + std.Storable>(mut t: Test<S, Msg>, path: str, height: f32) {
+    let slot = t.slot(path)
+    assert slot != NONE
+    t.numbers(slot, E_HEADER_HEIGHT_CHANGE, [height])
+}
+
+priv fn Test.numbers<S: std.Storable, Msg: std.Clone + std.Storable>(mut t: Test<S, Msg>, slot: u32, name: u32, values: Vec<f32>) {
     let w = Wire {}
     w.word(EV_NATIVE)
-    w.word(E_SCROLL)
+    w.word(name)
     w.word(slot)
-    w.word(4)
-    let values: Vec<f32> = [0.0, y, 393.0, 852.0]
+    w.word(values.len().to_u32())
     for n in values {
         w.word(1)
         w.num(n)

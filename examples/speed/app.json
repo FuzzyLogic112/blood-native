@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Speed",
+    "slug": "speed",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "scheme": "speed",
+    "ios": {
+      "bundleIdentifier": "dev.erkamyaman.bloodnative.speed",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "dev.erkamyaman.bloodnative.speed",
+      "adaptiveIcon": {
+        "backgroundColor": "#C4122F",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "blood-native"
+    ],
+    "icon": "./assets/icon.png"
+  }
+}

@@ -47,12 +47,6 @@ pub fn Look.of(dark: bool) -> Look {
     }
 }
 
-pub fn Look.bar(l: Look, platform: native.Platform) -> native.Color { if platform is .Android { l.paper } else { native.CLEAR } }
-
-pub fn narrow(mut v: native.View<Msg>) -> native.Font { v.font(if v.env.platform is .Android { "sans-serif-condensed" } else { "HelveticaNeue-CondensedBold" }) }
-
-pub fn heavy(mut v: native.View<Msg>) -> native.Font { v.font(if v.env.platform is .Android { "sans-serif-condensed" } else { "HelveticaNeue-CondensedBlack" }) }
-
 const MONTHS: [str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
 pub fn long_date(v: native.View<Msg>, at: i64) -> str {

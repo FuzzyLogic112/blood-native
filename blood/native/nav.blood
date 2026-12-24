@@ -75,15 +75,17 @@ pub fn View.screen<Msg>(mut v: View<Msg>, key: str, s: Screen, body: |mut View<M
     let icons = v.bar
     v.bar = outer_bar
     v.top_bar = .Some(icons)
-    v.set_name(i, K_STATUS_BAR_STYLE, match icons {
-        .Auto => if !android { S_AUTO } else if v.env.dark { S_LIGHT } else { S_DARK }
-        .Light => S_LIGHT
-        .Dark => S_DARK
-    })
+    if android {
+        v.set_name(i, K_STATUS_BAR_STYLE, match icons {
+            .Auto => if v.env.dark { S_LIGHT } else { S_DARK }
+            .Light => S_LIGHT
+            .Dark => S_DARK
+        })
+    }
     if android && sheet { v.space("~grabber", Style { position: .Absolute, top: 10.0, left: v.env.width / 2.0 - 16.0, width: 32.0, height: 4.0, radius: 2.0, background: if v.env.dark { WHITE.fade(0.35) } else { BLACK.fade(0.25) } }) }
     if !android { v.set_json(page, K_EDGES, if bar && !slides && glass { "{\"top\":true,\"right\":false,\"bottom\":false,\"left\":false}" } else { "{\"top\":false,\"right\":false,\"bottom\":false,\"left\":false}" }) }
     v.close()
-    v.header(s, parts, android, slides)
+    v.header(s, parts, if s.bar.argb != 0 { s.bar } else if slides && glass { CLEAR } else { fill }, android, slides)
     if nested {
         v.close()
         v.close()
@@ -98,7 +100,7 @@ priv fn View.screen_props<Msg>(mut v: View<Msg>, i: u32) {
     v.set_bool(i, K_GESTURE_ENABLED, true)
 }
 
-priv fn View.header<Msg>(mut v: View<Msg>, s: Screen, parts: Parts, android: bool, slides: bool) {
+priv fn View.header<Msg>(mut v: View<Msg>, s: Screen, parts: Parts, bar: Color, android: bool, slides: bool) {
     let i = v.wrap("~header", V_HEADER, Style { position: .Absolute, width_pct: 100.0, dir: .Row, justify: .Between, align: .Center })
     if !s.header || s.presentation is .Sheet {
         v.set_bool(i, K_HIDDEN, true)
@@ -108,6 +110,7 @@ priv fn View.header<Msg>(mut v: View<Msg>, s: Screen, parts: Parts, android: boo
     v.set_str(i, K_TITLE, s.title)
     v.set_bool(i, K_HIDDEN, false)
     v.set_bool(i, K_HIDE_SHADOW, true)
+    v.set_color(i, K_BACKGROUND_COLOR, bar)
     v.set_name(i, K_BACK_BUTTON_DISPLAY_MODE, if s.back.len() > 0 { S_DEFAULT } else { S_MINIMAL })
     if s.back.len() > 0 { v.set_str(i, K_BACK_TITLE, s.back) }
     if s.tint.argb != 0 { v.set_color(i, K_COLOR, s.tint) }
@@ -117,11 +120,9 @@ priv fn View.header<Msg>(mut v: View<Msg>, s: Screen, parts: Parts, android: boo
     }
     if android {
         v.set_bool(i, K_CONSUME_TOP_INSET, true)
-        v.set_color(i, K_BACKGROUND_COLOR, if s.bar.argb != 0 { s.bar } else { v.paper() })
         if s.title_color.argb == 0 { v.set_color(i, K_TITLE_COLOR, v.ink()) }
         if s.tint.argb == 0 { v.set_color(i, K_COLOR, v.ink()) }
     } else {
-        if s.bar.argb != 0 { v.set_color(i, K_BACKGROUND_COLOR, s.bar) }
         v.set_bool(i, K_LARGE_TITLE, s.large_title)
         v.set_bool(i, K_TRANSLUCENT, slides)
         if s.large_title { v.set_color(i, K_LARGE_TITLE_BACKGROUND_COLOR, CLEAR) }
@@ -139,7 +140,6 @@ priv fn View.part<Msg>(mut v: View<Msg>, key: str, label: str, side: u32, msg: u
     if msg != NONE {
         v.tree.nodes[b.to_u64()].press = msg
         v.pressable(b.to_u64())
-        v.set_name(b, K_ACCESSIBILITY_ROLE, S_BUTTON)
     }
     v.text("label", label, Style { font_size: 17.0, weight: .Semibold, color: if tint.argb != 0 { tint } else { rgb(0x007AFF) } })
     v.close()

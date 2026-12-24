@@ -1,0 +1,42 @@
+namespace app
+
+@derive(Eq, std.Json)
+pub struct State { step: u64 = 0, counts: Vec<u64> = [] }
+
+@derive(Eq)
+pub enum Msg { Step }
+
+const ROWS: u64 = 500
+const LIST: native.Style = native.Style { flex: 1.0, background: native.WHITE }
+const ROW: native.Style = native.Style { padding_x: 16.0, padding_y: 12.0, gap: 12.0, background: native.WHITE }
+const NAME: native.Style = native.Style { flex: 1.0, font_size: 17.0, color: native.rgb(0x16090C) }
+const COUNT: native.Style = native.Style { font_size: 17.0, weight: .Bold, color: native.rgb(0xC4122F) }
+
+pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
+    change(mut s)
+    cmds.after(0.0, .Step)
+}
+
+pub fn change(mut s: State) {
+    s.step += 1
+    if s.step <= 41 {
+        s.counts = []
+        if s.step % 2 == 1 { for _ in 0..ROWS { s.counts.push(0) } }
+    } else if s.step <= 141 {
+        s.counts[s.step * 7 % ROWS] += 1
+    } else {
+        for i in 0..ROWS { s.counts[i] += 1 }
+    }
+}
+
+pub fn draw(s: State, mut v: native.View<Msg>) {
+    v.on_open(.Step)
+    v.scroll("list", LIST) { v =>
+        for i in 0..s.counts.len() {
+            v.row("row${i}", ROW) { v =>
+                v.text("name", "Row ${i}", NAME)
+                v.text("count", "${s.counts[i]}", COUNT)
+            }
+        }
+    }
+}

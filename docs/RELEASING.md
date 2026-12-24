@@ -1,21 +1,21 @@
 # Releasing
 
-Nothing has been released yet. This is the plan for the first version and the ones after it.
+Two packages belong to a release, with one version number:
 
-Two packages go out together, with one version number:
+| Package | From | What it is | On npm |
+| --- | --- | --- | --- |
+| `blood-native` | `packages/blood-native` | The library: Blood sources, the host, the Expo module and the `blood-native` command | Since 24 December 2026 |
+| `@blood-native/template` | `template` | The app `create-expo-app --template` copies | Not yet. It needs the `@blood-native` organization. |
 
-| Package | From | What it is |
-| --- | --- | --- |
-| `blood-native` | `packages/blood-native` | The library: Blood sources, the host, the Expo module and the `blood-native` command |
-| `@blood-native/template` | `template` | The app `create-expo-app --template` copies |
+`npx blood-native new` doesn't need the second one: the template is inside the library's package too.
 
 `npm pack` in `packages/blood-native` copies the Blood sources, the template, the licence and the README into the package and removes them again. `scripts/pack.mjs` does it.
 
-## Once, before the first release
+## Once
 
-1. Make the repository public, so that the links on npm work, and turn on private vulnerability reporting in its settings. `SECURITY.md` points there. `assets/social.png` is the picture for its social preview.
-2. Own the names: `blood-native` and the `@blood-native` organization on npm.
-3. Publish the first version by hand. Then set up trusted publishing for both packages, so that no npm token is stored anywhere.
+1. Make the repository public, so that the links on npm work. Then its settings also have private vulnerability reporting, which `SECURITY.md` points to, and the social preview: upload `assets/social.png`.
+2. Make the `@blood-native` organization on npm and publish the template.
+3. Set up trusted publishing for both packages, so that no npm token is stored anywhere.
 
 ## Each release
 

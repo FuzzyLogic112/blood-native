@@ -28,6 +28,10 @@ npx expo run:ios          # your own build
 npx expo run:android
 ```
 
+If you change a `.ts` file while an example runs, Expo may add a `tsconfig.json` and `@types/react` to that example. They don't belong in a commit. `EXPO_NO_TYPESCRIPT_SETUP=1` turns that off.
+
+`examples/speed` compares the time for one update with React Native. Run it before and after a change to the host or the diff.
+
 To see what a new app gets, make one from this folder. It packs the library as npm would:
 
 ```sh
