@@ -196,7 +196,12 @@ pub fn View.close<Msg>(mut v: View<Msg>) {
     let i = (v.open.pop() catch { _ => 0 }).to_u64()
     v.tree.nodes[i].end = v.tree.nodes.len().to_u32()
     if v.tree.nodes[i].flags & F_PRESS != 0 { v.press_style(i) }
-    if v.tree.nodes[i].flags & (F_LABEL | F_PRESS) == F_LABEL && v.tree.nodes[i].view == V_VIEW && !v.holds_controls(i) { v.set_bool(i.to_u32(), K_ACCESSIBLE, true) }
+    if v.tree.nodes[i].flags & (F_LABEL | F_PRESS) == F_LABEL && v.tree.nodes[i].view == V_VIEW && !v.fills_scroll(i) && !v.holds_controls(i) { v.set_bool(i.to_u32(), K_ACCESSIBLE, true) }
+}
+
+priv fn View.fills_scroll<Msg>(v: View<Msg>, i: u64) -> bool {
+    let parent = v.tree.nodes[i].parent
+    parent != NONE && v.tree.nodes[parent.to_u64()].flags & F_SCROLL != 0
 }
 
 priv fn View.holds_controls<Msg>(v: View<Msg>, i: u64) -> bool {

@@ -176,6 +176,10 @@ priv fn draw_labels(s: Form, mut v: View<FormMsg>) {
         v.label("People")
         v.scroll("rows", Style {}) { v => v.text("ada", "Ada", Style {}) }
     }
+    v.scroll("story", Style {}) { v =>
+        v.label("Story")
+        v.text("start", "Once upon a time", Style {})
+    }
     v.row("tile", Style {}) { v =>
         v.on_press(.Save)
         v.label("Save")
@@ -188,7 +192,7 @@ test "a screen reader stops at a label, unless it would hide a button" {
         let t = Test.open_in<Form, FormMsg>(Form {}, Env { platform }, draw_labels, on_form)
         assert t.prop("chart", "accessible") == "true"
         assert t.prop("chart", "accessibilityLabel") == "Sales went up in May"
-        for path in ["card", "form", "wifi", "page", "bare"] { assert t.prop(path, "accessible") == "" }
+        for path in ["card", "form", "wifi", "page", "story", "story/~content", "bare"] { assert t.prop(path, "accessible") == "" }
         assert t.prop("card/line/call", "accessible") == "true"
         assert t.prop("tile", "accessible") == "true"
         assert t.prop("tile", "accessibilityLabel") == "Save"
