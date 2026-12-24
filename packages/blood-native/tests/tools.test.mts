@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { createServer } from 'node:net'
+import { createServer, type AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -75,7 +75,7 @@ test('an app says which Blood it needs', () => {
     syncProject(openProject(root))
     return /toolchain: "([^"]+)"/.exec(readFileSync(join(root, 'workspace.blood'), 'utf8'))?.[1]
   }
-  const choose = (blood) => {
+  const choose = (blood: string) => {
     const path = join(root, 'package.json')
     writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path, 'utf8')), 'blood-native': { blood } }))
   }
@@ -118,7 +118,7 @@ test('test results name the test, the line and what was compared', () => {
   assert.equal(text, '✓ zero at first\n✗ a tap counts\n    src/main_tests.blood:6\n    "1" != "2"\n\n1 passed, 1 failed')
 })
 
-const web = (port) => {
+const web = (port: string) => {
   const command = join(repository, 'packages/blood-native/bin/blood-native.mjs')
   return spawnSync(process.execPath, [command, 'web', '--project', join(repository, 'template'), '--port', port], { encoding: 'utf8', timeout: 10000 })
 }
@@ -126,7 +126,7 @@ const web = (port) => {
 test('web ends when its port is in use', async () => {
   const other = createServer().listen(0, '127.0.0.1')
   await once(other, 'listening')
-  const { port } = other.address()
+  const { port } = other.address() as AddressInfo
   const { status, stdout, stderr } = web(String(port))
   other.close()
   assert.equal(status, 1)

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
-import { fake, openExample, wait } from './open.mjs'
+import { fake, openExample, wait } from './open.mts'
 
 const app = await openExample('template')
 after(() => setTimeout(() => process.exit(), 300))
@@ -14,15 +14,15 @@ test('draws real view names and counts taps', async () => {
 })
 
 test('a tap still works after the garbage collector ran', async () => {
-  globalThis.gc()
+  globalThis.gc!()
   await wait(5)
-  globalThis.gc()
+  globalThis.gc!()
   await app.tap('Tap')
   assert.ok(app.says('3'))
 })
 
 test('hot reload keeps the state, the root view and the measured edges', async () => {
-  const root = () => app.node((node) => node.view === 'RNCSafeAreaProvider')
+  const root = () => app.node((node) => node.view === 'RNCSafeAreaProvider')!
   const { tag } = root()
   app.fabric.send(root(), 'topInsetsChange', { insets: { top: 11, right: 0, bottom: 22, left: 0 }, frame: { width: 500, height: 900 } })
   await app.until(() => !app.fabric.sketch().includes('scale'))
@@ -46,7 +46,7 @@ test('a compile error is shown, and the state comes back after it', async () => 
 })
 
 test('dark mode is followed', async () => {
-  const page = () => app.node((node) => node.view === 'View' && node.props.backgroundColor !== undefined).props.backgroundColor
+  const page = () => app.node((node) => node.view === 'View' && node.props.backgroundColor !== undefined)!.props.backgroundColor
   const light = page()
   fake.dark = true
   fake.listeners.appearance.forEach((changed) => changed())

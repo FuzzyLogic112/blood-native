@@ -1,10 +1,10 @@
-import './hooks.mjs'
+import './hooks.mts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 const { css } = await import('../web/css.ts')
 
-const changed = (before, after) => {
+const changed = (before: Record<string, unknown>, after: Record<string, unknown>) => {
   const old = css(before, false)
   return Object.fromEntries(Object.entries(css(after, false)).filter(([key, value]) => old[key] !== value))
 }

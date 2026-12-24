@@ -1,27 +1,27 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
 
-const asked = []
+const asked: string[] = []
 let stopped = 0
-globalThis.fetch = (url, { signal } = {}) =>
+globalThis.fetch = ((url: string, { signal }: RequestInit = {}) =>
   new Promise((done, failed) => {
     asked.push(url)
-    const say = (value) => done({ ok: true, status: 200, text: async () => JSON.stringify(value) })
+    const say = (value: unknown) => done({ ok: true, status: 200, text: async () => JSON.stringify(value) } as Response)
     if (url.endsWith('topstories.json')) return setTimeout(() => say(Array.from({ length: 200 }, (_, i) => i + 1)), 5)
-    const id = Number(/(\d+)\.json$/.exec(url)[1])
+    const id = Number(/(\d+)\.json$/.exec(url)![1])
     const timer = setTimeout(() => say({ id, title: `Story ${id}`, url: 'https://example.com/a', score: 3, kids: [9] }), 30)
     signal?.addEventListener('abort', () => {
       clearTimeout(timer)
       stopped++
       failed(new Error('aborted'))
     })
-  })
+  })) as typeof fetch
 
-const { openExample } = await import('./open.mjs')
+const { openExample } = await import('./open.mts')
 const app = await openExample('examples/news')
 after(() => setTimeout(() => process.exit(), 300))
-const list = () => app.node((node) => node.view === 'ScrollView')
-const scrollTo = (y) =>
+const list = () => app.node((node) => node.view === 'ScrollView')!
+const scrollTo = (y: number) =>
   app.fabric.send(list(), 'topScroll', { contentOffset: { x: 0, y }, layoutMeasurement: { width: 393, height: 852 } })
 
 test('only the rows on screen are drawn and ask for their story', async () => {

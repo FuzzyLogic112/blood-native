@@ -3,10 +3,10 @@ import { registerHooks } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { transformSync } from 'esbuild'
 
-const stand = {
-  'react-native': './react-native.mjs',
-  'blood-native/react-events': './react-native.mjs',
-  expo: './expo.mjs',
+const stand: Record<string, string> = {
+  'react-native': './react-native.mts',
+  'blood-native/react-events': './react-native.mts',
+  expo: './expo.mts',
 }
 
 registerHooks({

@@ -1,51 +1,66 @@
-export class FakeFabric {
-  live = new Map()
-  commits = []
-  commands = []
-  calls = { createNode: 0, clone: 0 }
-  handler = null
-  roots = new Map()
+type Props = Record<string, any>
+type Handler = (handle: object | null, type: string, event: object) => void
 
-  createNode(tag, view, rootTag, props, handle) {
+export interface FakeNode {
+  tag: number
+  view: string
+  props: Props
+  children: FakeNode[]
+  handle: WeakRef<object>
+  sealed: boolean
+}
+
+export type Match = (node: FakeNode) => unknown
+
+export class FakeFabric {
+  live = new Map<number, FakeNode>()
+  commits: FakeNode[][] = []
+  commands: { tag: number; name: string; args: unknown[] }[] = []
+  calls = { createNode: 0, clone: 0 }
+  handler: Handler | null = null
+  roots = new Map<number, FakeNode[]>()
+  animation: object | null = null
+
+  createNode(tag: number, view: string, rootTag: number, props: Props, handle: object): FakeNode {
     this.calls.createNode++
     if (tag % 2) throw new Error(`odd tag ${tag}`)
     return { tag, view, props: clean({}, props), children: [], handle: new WeakRef(handle), sealed: false }
   }
 
-  copy(node, children, props) {
+  copy(node: FakeNode, children: FakeNode[] | null, props?: Props): FakeNode {
     this.calls.clone++
     return { ...node, props: props ? clean(node.props, props) : node.props, children: children ?? node.children, sealed: false }
   }
 
-  cloneNodeWithNewProps(node, props) {
+  cloneNodeWithNewProps(node: FakeNode, props: Props) {
     return this.copy(node, null, props)
   }
 
-  cloneNodeWithNewChildren(node, children) {
+  cloneNodeWithNewChildren(node: FakeNode, children: FakeNode[]) {
     return this.copy(node, [...children])
   }
 
-  cloneNodeWithNewChildrenAndProps(node, children, props) {
+  cloneNodeWithNewChildrenAndProps(node: FakeNode, children: FakeNode[], props: Props) {
     return this.copy(node, [...children], props)
   }
 
-  appendChild(parent, child) {
+  appendChild(parent: FakeNode, child: FakeNode) {
     if (parent.sealed) throw new Error('appendChild on a committed node')
     if (!child) throw new Error('appendChild without a child')
     parent.children.push(child)
   }
 
-  createChildSet() {
+  createChildSet(): FakeNode[] {
     return []
   }
 
-  appendChildToSet(set, child) {
+  appendChildToSet(set: FakeNode[], child: FakeNode) {
     set.push(child)
   }
 
-  completeRoot(rootTag, set) {
-    const seen = new Set()
-    const seal = (node) => {
+  completeRoot(rootTag: number, set: FakeNode[]) {
+    const seen = new Set<number>()
+    const seal = (node: FakeNode) => {
       if (seen.has(node.tag)) throw new Error(`tag ${node.tag} is in the tree twice`)
       seen.add(node.tag)
       node.sealed = true
@@ -56,11 +71,11 @@ export class FakeFabric {
     this.commits.push(set)
   }
 
-  registerEventHandler(handler) {
+  registerEventHandler(handler: Handler) {
     this.handler = handler
   }
 
-  dispatchCommand(node, name, args) {
+  dispatchCommand(node: FakeNode, name: string, args: unknown[]) {
     this.commands.push({ tag: node.tag, name, args })
   }
 
@@ -68,13 +83,13 @@ export class FakeFabric {
     return [0, 0, 393, 852]
   }
 
-  configureNextLayoutAnimation(config, done) {
+  configureNextLayoutAnimation(config: object, done: () => void) {
     this.animation = config
     done()
   }
 
-  find(match, rootTag = 1) {
-    const walk = (node) => {
+  find(match: Match, rootTag = 1): FakeNode | null {
+    const walk = (node: FakeNode): FakeNode | null => {
       if (match(node)) return node
       for (const child of node.children) {
         const found = walk(child)
@@ -90,8 +105,8 @@ export class FakeFabric {
   }
 
   text(rootTag = 1) {
-    const out = []
-    const walk = (node) => {
+    const out: string[] = []
+    const walk = (node: FakeNode) => {
       if (node.view === 'RawText') out.push(node.props.text)
       node.children.forEach(walk)
     }
@@ -100,8 +115,8 @@ export class FakeFabric {
   }
 
   sketch(rootTag = 1) {
-    const lines = []
-    const walk = (node, depth) => {
+    const lines: string[] = []
+    const walk = (node: FakeNode, depth: number) => {
       const props = Object.fromEntries(Object.entries(node.props).sort(([a], [b]) => (a < b ? -1 : 1)))
       lines.push(`${'  '.repeat(depth)}${node.view} ${JSON.stringify(props)}`)
       node.children.forEach((child) => walk(child, depth + 1))
@@ -110,18 +125,18 @@ export class FakeFabric {
     return lines.join('\n')
   }
 
-  send(node, type, event = {}) {
-    this.handler(node.handle.deref() ?? null, type, event)
+  send(node: FakeNode, type: string, event: object = {}) {
+    this.handler!(node.handle.deref() ?? null, type, event)
   }
 
-  touch(node, type, x = 10, y = 10) {
+  touch(node: FakeNode, type: string, x = 10, y = 10) {
     const touch = { pageX: x, pageY: y, locationX: x, locationY: y, identifier: 0 }
     const down = type === 'topTouchStart' || type === 'topTouchMove'
     this.send(node, type, { ...touch, touches: down ? [touch] : [], changedTouches: [touch] })
   }
 }
 
-function clean(before, change) {
+function clean(before: Props, change: Props) {
   const out = { ...before }
   for (const [key, value] of Object.entries(change)) {
     if (value === undefined) continue

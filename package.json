@@ -9,7 +9,7 @@
   "scripts": {
     "test": "npm run test:blood && npm run test:host && npm run test:examples && npm run test:docs",
     "test:blood": "node scripts/test-library.mts",
-    "test:host": "node --expose-gc --test \"packages/blood-native/tests/*.test.mjs\"",
+    "test:host": "node --expose-gc --test \"packages/blood-native/tests/*.test.mts\"",
     "test:examples": "node scripts/test-examples.mts",
     "test:docs": "node scripts/check-docs.mts",
     "check": "tsc -p packages/blood-native && tsc -p .",

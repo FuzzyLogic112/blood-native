@@ -1,12 +1,12 @@
-import { test } from 'node:test'
+import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
-import { files, fileFaults, wait } from './open.mjs'
+import { files, fileFaults, wait } from './open.mts'
 
 const main = 'documents/blood-native.json'
 const pending = `${main}.pending`
 let next = 0
 const fresh = async () => (await import(`../src/services.ts?storage=${next++}`)).store
-const setup = (t, initial = {}) => {
+const setup = (t: TestContext, initial: Record<string, string> = {}) => {
   files.clear()
   for (const [path, value] of Object.entries(initial)) files.set(path, value)
   t.after(() => {
@@ -14,8 +14,8 @@ const setup = (t, initial = {}) => {
     files.clear()
   })
 }
-const saved = (name = main) => JSON.parse(files.get(name))
-const kept = (text) => [...files].some(([name, value]) => name.includes('.corrupt-') && value === text)
+const saved = (name = main) => JSON.parse(files.get(name)!)
+const kept = (text: string) => [...files].some(([name, value]) => name.includes('.corrupt-') && value === text)
 
 test('a partial write leaves the readable save untouched', async (t) => {
   setup(t, { [main]: '{"name":"Old"}' })

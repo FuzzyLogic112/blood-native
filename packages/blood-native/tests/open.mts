@@ -1,23 +1,26 @@
-import './hooks.mjs'
+import './hooks.mts'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildScript, errorModule } from '../tools/compile.mjs'
 import { openProject, repository, syncProject } from '../tools/project.mjs'
-import { FakeFabric } from './fake-native.mjs'
-import { fake } from './react-native.mjs'
+import { FakeFabric, type FakeNode, type Match } from './fake-native.mts'
+import { fake } from './react-native.mts'
 
 export { fake }
-export const wait = (ms) => new Promise((done) => setTimeout(done, ms))
+export const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
-export const files = new Map()
-export const fileFaults = { write: null, move: null }
+type Fault = ((path: string, change: string) => boolean) | null
 
-const packages = {
+export const files = new Map<string, string>()
+export const fileFaults: { write: Fault; move: Fault } = { write: null, move: null }
+
+const packages: Record<string, unknown> = {
   'expo-file-system': {
     Paths: { document: 'documents' },
-    File: class {
-      constructor(...parts) {
+    File: class File {
+      path: string
+      constructor(...parts: string[]) {
         this.path = parts.join('/')
       }
       get exists() {
@@ -26,19 +29,19 @@ const packages = {
       textSync() {
         return files.get(this.path)
       }
-      write(text) {
+      write(text: string) {
         if (fileFaults.write?.(this.path, text)) {
           files.set(this.path, text.slice(0, 5))
           throw new Error('Interrupted write')
         }
         files.set(this.path, text)
       }
-      moveSync(destination, { overwrite = false } = {}) {
+      moveSync(destination: File, { overwrite = false } = {}) {
         if (!this.exists) throw new Error('Missing file')
         if (destination.exists && !overwrite) throw new Error('Destination exists')
         if (overwrite) files.delete(destination.path)
         if (fileFaults.move?.(this.path, destination.path)) throw new Error('Interrupted move')
-        files.set(destination.path, files.get(this.path))
+        files.set(destination.path, files.get(this.path)!)
         files.delete(this.path)
         this.path = destination.path
       }
@@ -47,22 +50,25 @@ const packages = {
   'react-native-safe-area-context': { initialWindowMetrics: { insets: { top: 59, right: 0, bottom: 34, left: 0 } } },
 }
 
+const fabric = new FakeFabric()
 const { run, stats } = await prepare()
 
 async function prepare() {
-  globalThis.__DEV__ = true
-  globalThis.require = (name) => packages[name]
-  globalThis.nativeFabricUIManager = new FakeFabric()
-  globalThis.requestAnimationFrame = (frame) => setTimeout(frame, 4)
+  Object.assign(globalThis, {
+    __DEV__: true,
+    require: (name: string) => packages[name],
+    nativeFabricUIManager: fabric,
+    requestAnimationFrame: (frame: () => void) => setTimeout(frame, 4),
+  })
   return import('../src/index.ts')
 }
 
-function load(source) {
+function load(source: string) {
   const module = { exports: {} }
   new Function('require', 'module', 'exports', source)(() => ({ run }), module, module.exports)
 }
 
-export async function openExample(name, { os = 'ios' } = {}) {
+export async function openExample(name: string, { os = 'ios' } = {}) {
   fake.os = os
   const project = openProject(join(repository, name))
   const { hash } = syncProject(project)
@@ -70,9 +76,8 @@ export async function openExample(name, { os = 'ios' } = {}) {
   const source = readFileSync(join(project.work, 'app.js'), 'utf8')
   load(source)
   fake.runnables.main({ rootTag: 1 })
-  const fabric = globalThis.nativeFabricUIManager
 
-  const holds = (node, text) => {
+  const holds = (node: FakeNode, text: string) => {
     const own = node.children.filter((child) => child.view === 'Paragraph')
     return own.some((child) => said(child) === text) || node.props.accessibilityLabel === text
   }
@@ -81,23 +86,23 @@ export async function openExample(name, { os = 'ios' } = {}) {
     source,
     stats,
     reload: (next = source) => load(next),
-    breakWith: (message) => load(errorModule(message)),
+    breakWith: (message: string) => load(errorModule(message)),
     texts: () => fabric.text(),
-    says: (text) => fabric.text().includes(text),
-    node: (match) => fabric.find(match),
-    async tap(text) {
+    says: (text: string) => fabric.text().includes(text),
+    node: (match: Match) => fabric.find(match),
+    async tap(text: string) {
       const node = fabric.find((each) => holds(each, text))
       if (!node) throw new Error(`Nothing to tap says ${JSON.stringify(text)}. On screen: ${fabric.text().join(' | ')}`)
       fabric.touch(node, 'topTouchStart')
       fabric.touch(node, 'topTouchEnd')
       await wait(20)
     },
-    async type(text) {
-      const field = fabric.find((each) => /TextInput$/.test(each.view))
+    async type(text: string) {
+      const field = fabric.find((each) => /TextInput$/.test(each.view))!
       fabric.send(field, 'topChange', { text, eventCount: 1 })
       await wait(5)
     },
-    async until(check, ms = 3000) {
+    async until(check: () => unknown, ms = 3000) {
       const end = Date.now() + ms
       while (!check()) {
         if (Date.now() > end) throw new Error(`Waited ${ms} ms. On screen: ${fabric.text().join(' | ')}`)
@@ -108,7 +113,7 @@ export async function openExample(name, { os = 'ios' } = {}) {
   return app
 }
 
-function said(node) {
+function said(node: FakeNode): string {
   if (node.view === 'RawText') return node.props.text
   return node.children.map(said).join('')
 }

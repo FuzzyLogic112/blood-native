@@ -1,19 +1,19 @@
-import './hooks.mjs'
+import './hooks.mts'
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
-import { fake } from './react-native.mjs'
+import { test, type TestContext } from 'node:test'
+import { fake } from './react-native.mts'
 
 const { Services } = await import('../src/services.ts')
 
-const ask = (t, os, labels) => {
-  const warnings = []
-  t.mock.method(console, 'warn', (line) => void warnings.push(line))
+const ask = (t: TestContext, os: string, labels: string[]) => {
+  const warnings: string[] = []
+  t.mock.method(console, 'warn', (line: string) => void warnings.push(line))
   t.after(() => (fake.os = 'ios'))
   fake.os = os
-  const answers = []
+  const answers: unknown[][] = []
   const choices = labels.map((label) => [label, 'default'])
   new Services().call('alert', 'ask', JSON.stringify(['Title', 'Message', choices]), (...answer) => void answers.push(answer))
-  return { buttons: fake.alerts.at(-1)[2], warnings, answers }
+  return { buttons: fake.alerts.at(-1)![2], warnings, answers }
 }
 
 test('a question without choices gets the button of the system', (t) => {
