@@ -204,6 +204,7 @@ export class DomFabric {
       case 'ScrollView': {
         const element = make('div', props.horizontal ? 'strip' : 'scroll')
         element.addEventListener('scroll', () => this.scrolled(family, element), { passive: true })
+        element.addEventListener('scrollend', () => this.snap(family.shown!.props, element))
         return element
       }
       case 'TextInput': {
@@ -261,7 +262,6 @@ export class DomFabric {
     } else if (family.view === 'ScrollView') {
       delete next.overflow
       element.classList.toggle('bn-bare', props.showsVerticalScrollIndicator === false || props.showsHorizontalScrollIndicator === false)
-      if (props.pagingEnabled) next.scrollSnapType = props.horizontal ? 'x mandatory' : 'y mandatory'
     }
     const role = props.accessibilityRole
     say(element, 'role', role === 'header' ? 'heading' : role)
@@ -335,6 +335,17 @@ export class DomFabric {
       layoutMeasurement: { width: element.clientWidth, height: element.clientHeight },
       contentSize: { width: element.scrollWidth, height: element.scrollHeight },
     })
+  }
+
+  private snap(props: Props, element: HTMLElement): void {
+    const across = !!props.horizontal
+    const page = across ? element.clientWidth : element.clientHeight
+    const step = props.pagingEnabled ? page : props.snapToInterval
+    if (!step) return
+    const at = across ? element.scrollLeft : element.scrollTop
+    const end = (across ? element.scrollWidth : element.scrollHeight) - page
+    const rest = Math.min(Math.round(at / step) * step, end)
+    if (at < end - 1 && Math.abs(rest - at) > 1) element.scrollTo({ [across ? 'left' : 'top']: rest, behavior: 'smooth' })
   }
 
   private touch(type: string, event: PointerEvent): void {
