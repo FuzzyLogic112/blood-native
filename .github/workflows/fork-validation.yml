@@ -1,0 +1,34 @@
+name: Blood Native fork validation
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.repository == 'FuzzyLogic112/blood-native'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install compiler and WASM tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18
+          mkdir -p "$RUNNER_TEMP/blood"
+          curl -fL --retry 2 -o "$RUNNER_TEMP/blood/compiler.tar.gz" https://github.com/anomalyco/blood/releases/download/v0.0.20/blood-0.0.20-linux-x86_64.tar.gz
+          echo "84c56ebaf9043debfb346ecb1e1463bfe58f95ad533884f2b26b890d7d7d91c7  $RUNNER_TEMP/blood/compiler.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/blood/compiler.tar.gz" -C "$RUNNER_TEMP/blood"
+          echo "BLOOD=$RUNNER_TEMP/blood/blood" >> "$GITHUB_ENV"
+          echo "BLOOD_CC=$(command -v clang-18)" >> "$GITHUB_ENV"
+          echo "BLOOD_WASM_LD=$(command -v wasm-ld-18)" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run check
+      - run: npm run test:host
+      - run: npm test
