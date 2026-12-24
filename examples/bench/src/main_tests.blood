@@ -1,0 +1,49 @@
+namespace app
+
+test "it makes the same rows as data.js" {
+    let s = State {}
+    s.run(1, 1000)
+    assert s.rows[0].label == "adorable purple house"
+    assert s.rows[999].label == "helpful brown desk"
+    s.run(3, 0)
+    assert s.rows[10].label == "clean yellow keyboard !!!"
+    assert s.rows[11].label == "handsome yellow house"
+    s.run(5, 0)
+    assert s.rows[1].id == 999
+    assert s.rows[998].id == 2
+    s.run(6, 5)
+    assert s.rows.len() == 999
+    assert s.rows[5].id == 7
+    s.run(2, 1000)
+    assert s.rows.len() == 1999
+    assert s.rows[1998].label == "angry brown house"
+}
+
+test "it finds the same names as data.js" {
+    let s = State {}
+    s.run(1, 1000)
+    s.run(2, 1000)
+    s.run(10, 2000)
+    s.run(11, 1)
+    assert s.found == 1036
+    assert s.hits[2].at == 1896
+    s.run(11, 5)
+    assert s.found == 78
+    assert s.hits[2].at == 529
+    assert s.hits[2].score == 1366
+    s.run(11, 15)
+    assert s.found == 1
+    assert s.names[s.hits[0].at] == "small red table"
+    let t = native.Test.open<State, Msg>(move s, draw, on)
+    assert t.text("search/found") == "1 of 2000 names"
+}
+
+test "it draws the same rings as data.js" {
+    let s = State {}
+    s.run(14, 40)
+    s.run(8, 3480)
+    assert s.rings.len() == 3480
+    assert s.rings[0] == 95
+    assert s.rings[1740] == 1
+    assert s.rings[3479] == 93
+}
