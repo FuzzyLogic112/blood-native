@@ -305,6 +305,8 @@ cmds.ask("Remove this person?", "You can't undo this.", [
 
 `cmds.send(.Hide)` sends another message, which `on` gets right after this one.
 
+Without choices, `cmds.ask` shows an "OK" that sends no message. Android has room for three choices and leaves out the rest.
+
 `cmds.log` prints in the terminal where `npx expo start` runs, and in the browser's console.
 
 `v.clock()` is the time on the phone, in its own time zone, with `year`, `month`, `day`, `hour`, `minute`, `second` and `weekday`. It is read when the screen is drawn, so use `v.every` for a clock that runs. `v.clock_at(ms)` does the same for a time you saved. In `on` there are `cmds.clock()`, and `cmds.time()` for the milliseconds to save.

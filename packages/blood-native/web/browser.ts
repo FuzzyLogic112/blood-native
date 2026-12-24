@@ -43,7 +43,8 @@ const services: Record<string, Method> = {
   'clipboard.copy'([value]) {
     void navigator.clipboard.writeText(value)
   },
-  'alert.ask'([title, message, choices], answer) {
+  'alert.ask'([title, message, given], answer) {
+    const choices: [string, string][] = given.length > 0 ? given : [['OK', 'cancel']]
     const box = document.createElement('dialog')
     box.className = 'bn-ask'
     const heading = document.createElement('b')
@@ -59,13 +60,13 @@ const services: Record<string, Method> = {
     const leave = (event: Event): void => {
       event.preventDefault()
       event.stopImmediatePropagation()
-      const index = choices.findIndex(([, style]: [string, string]) => style === 'cancel')
+      const index = choices.findIndex(([, style]) => style === 'cancel')
       if (index >= 0) pick(index)
     }
     const key = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') leave(event)
     }
-    choices.forEach(([label, style]: [string, string], index: number) => {
+    choices.forEach(([label, style], index) => {
       const button = document.createElement('button')
       button.textContent = label
       button.className = `bn-${style}`

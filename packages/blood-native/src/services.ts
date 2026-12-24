@@ -142,15 +142,16 @@ const builtIn: Record<string, Record<string, Method>> = {
   },
   alert: {
     ask([title, message, choices], answer) {
-      Alert.alert(
-        title,
-        message,
-        choices.map(([label, style]: [string, 'default' | 'cancel' | 'destructive'], index: number) => ({
-          text: label,
-          style,
-          onPress: () => answer(true, index, label),
-        })),
-      )
+      const buttons = choices.map(([label, style]: [string, 'default' | 'cancel' | 'destructive'], index: number) => ({
+        text: label,
+        style,
+        onPress: () => answer(true, index, label),
+      }))
+      if (Platform.OS === 'android' && buttons.length > 3) {
+        const missing = buttons.slice(3).map((button: { text: string }) => button.text)
+        console.warn(`Blood Native: a question on Android has room for three choices. Missing: ${missing.join(', ')}`)
+      }
+      Alert.alert(title, message, buttons.length > 0 ? buttons : undefined)
     },
   },
 }
