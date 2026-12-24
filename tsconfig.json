@@ -12,5 +12,5 @@
     "isolatedModules": true,
     "types": ["node"]
   },
-  "include": ["packages/*/tests", "packages/*/src/*.d.ts", "scripts"]
+  "include": ["packages/*/tests", "packages/*/src/*.d.ts", "examples/*/*.mts", "scripts"]
 }

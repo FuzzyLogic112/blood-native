@@ -1,12 +1,29 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 
+type Step = [name: string | null, code: number, n: number, label?: string]
+type Sample = number | { shown: number } | { shown?: undefined; fresh: number; seconds: number }
+
+interface Job {
+  subject: string
+  label: string
+  round: number
+  gap: number
+  plan: Step[]
+}
+
+interface Run {
+  subject: string
+  label: string
+  samples: [name: string, sample: Sample][]
+}
+
 const SUBJECTS = ['blood', 'memo', 'compiler', 'tuned']
 const RESULTS = new URL('results/latest.jsonl', import.meta.url)
 
-const times = (count, make) => Array.from({ length: count }, (_, i) => make(i)).flat()
-const op = (name, code, n = 0) => [name, code, n]
-const list = (count) => [
+const times = (count: number, make: (i: number) => Step[]) => Array.from({ length: count }, (_, i) => make(i)).flat()
+const op = (name: string | null, code: number, n = 0): Step => [name, code, n]
+const list = (count: number): Step[] => [
   op('first create', 1, count),
   ['views', 0, 0, 'views'],
   op(null, 7),
@@ -19,7 +36,7 @@ const list = (count) => [
   ...times(10, (i) => [op('remove', 6, 5 + i)]),
   ...times(5, () => [op(null, 1, count), op('append', 2, 1000)]),
 ]
-const tests = {
+const tests: Record<string, Step[]> = {
   long: [op(null, 16, 1), ...list(10000)],
   search: [2000, 10000, 50000].flatMap((n) => [
     op(null, 10, n),
@@ -46,12 +63,12 @@ const tests = {
   ]),
 }
 
-const middle = (values) => [...values].sort((a, b) => a - b)[Math.floor((values.length - 1) / 2)]
-const number = (value) => (typeof value === 'number' ? value : (value.shown ?? value.fresh / value.seconds))
+const middle = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor((values.length - 1) / 2)]
+const number = (value: Sample) => (typeof value === 'number' ? value : (value.shown ?? value.fresh / value.seconds))
 
-function print(file) {
-  const runs = readFileSync(file, 'utf8').trim().split('\n').map((line) => JSON.parse(line))
-  const table = {}
+function print(file: string | URL) {
+  const runs = readFileSync(file, 'utf8').trim().split('\n').map((line): Run => JSON.parse(line))
+  const table: Record<string, Record<string, number[]>> = {}
   for (const { label, subject, samples } of runs) {
     for (const name of new Set(samples.map(([name]) => name))) {
       const row = (table[`${label}: ${name}`] ??= {})
@@ -61,7 +78,7 @@ function print(file) {
   console.log(['', ...SUBJECTS].map((name, i) => (i ? name.padStart(16) : name.padEnd(26))).join(''))
   for (const [name, row] of Object.entries(table)) {
     const unit = name.includes('fps') ? 'fps' : name.endsWith('views') ? '' : 'ms'
-    const cell = (values) => (values ? `${middle(values).toFixed(unit === 'ms' ? 1 : 0)} ${unit} (${values.length})` : '')
+    const cell = (values?: number[]) => (values ? `${middle(values).toFixed(unit === 'ms' ? 1 : 0)} ${unit} (${values.length})` : '')
     console.log(name.padEnd(26) + SUBJECTS.map((subject) => cell(row[subject]).padStart(16)).join(''))
   }
 }
@@ -72,7 +89,7 @@ if (what.endsWith('.jsonl')) {
   process.exit()
 }
 
-const jobs = []
+const jobs: Job[] = []
 for (let round = 0; round < Number(runs); round++) {
   for (const label of what.split(',')) {
     if (!tests[label]) throw new Error(`No test "${label}". There are ${Object.keys(tests).join(', ')}.`)
