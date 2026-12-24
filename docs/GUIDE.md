@@ -309,6 +309,8 @@ if s.busy { v.call("load", "storage", "get", "[\"people\"]") { move r => .Found(
 cmds.save("people", std.json.encode(s.people))
 ```
 
+Saves are written to a second file before replacing the saved file. An interrupted replacement can be recovered on startup; unreadable files are kept under a separate name.
+
 `@derive(std.Json)` on `State` is for hot reload. It lets the app keep its state when you save a file.
 
 ## Tests

@@ -10,20 +10,49 @@ class Store {
   private values: Record<string, string> | null = null
   private pending: ReturnType<typeof setTimeout> | null = null
 
-  private file(): any {
+  private file(name = STORE): any {
     const { File, Paths } = require('expo-file-system')
-    return new File(Paths.document, STORE)
+    return new File(Paths.document, name)
+  }
+
+  private read(file: any): Record<string, string> | null {
+    try {
+      if (!file.exists) return null
+      const value = JSON.parse(file.textSync())
+      if (value && typeof value === 'object' && !Array.isArray(value) && Object.values(value).every((item) => typeof item === 'string')) return value
+    } catch {}
+    return null
+  }
+
+  private keepUnreadable(file: any, name: string): void {
+    if (!file.exists || this.read(file)) return
+    const prefix = `${name}.corrupt-${Date.now()}`
+    let destination = this.file(prefix)
+    for (let i = 1; destination.exists; i++) destination = this.file(`${prefix}-${i}`)
+    file.moveSync(destination)
   }
 
   private open(): Record<string, string> {
     if (this.values) return this.values
     try {
-      const file = this.file()
-      this.values = file.exists ? JSON.parse(file.textSync()) : {}
+      this.values = this.read(this.file()) ?? this.read(this.file(`${STORE}.pending`)) ?? {}
     } catch {
       this.values = {}
     }
     return this.values!
+  }
+
+  private save(): void {
+    const pendingName = `${STORE}.pending`
+    this.keepUnreadable(this.file(), STORE)
+    this.keepUnreadable(this.file(pendingName), pendingName)
+    const main = this.file()
+    if (!main.exists && this.file(pendingName).exists) this.file(pendingName).moveSync(main)
+    const pending = this.file(pendingName)
+    const data = JSON.stringify(this.values)
+    pending.write(data)
+    if (pending.textSync() !== data) throw new Error('Incomplete save')
+    pending.moveSync(main, { overwrite: true })
   }
 
   get(name: string): string | undefined {
@@ -36,7 +65,7 @@ class Store {
     this.pending = setTimeout(() => {
       this.pending = null
       try {
-        this.file().write(JSON.stringify(this.values))
+        this.save()
       } catch (error) {
         console.warn(`Blood Native could not save: ${(error as Error).message}`)
       }
