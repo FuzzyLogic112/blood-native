@@ -45,8 +45,19 @@ const BLOOD: native.Color = native.rgb(0xC4122F)
 const CARD: native.Color = native.rgb(0xFFFFFF)
 const BUTTON: native.Style = native.Style { padding: 16.0, radius: 14.0, background: BLOOD, color: native.WHITE }
 
-pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {}
-pub fn draw(s: State, mut v: native.View<Msg>) {}
+pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
+    match move msg {
+        .Open(_) => cmds.ask("Remove this person?", "", [
+            native.Choice<Msg> { label: "Keep", msg: .Keep, cancel: true }
+            native.Choice<Msg> { label: "Remove", msg: .Remove, danger: true }
+        ])
+        .Remove => { s.people = [] }
+        _ => ()
+    }
+}
+pub fn draw(s: State, mut v: native.View<Msg>) {
+    v.col("person", native.Style {}) { v => v.on_long_press(.Open(0)) }
+}
 -->
 
 ## The shape of an app
@@ -428,9 +439,23 @@ test "adding a person" {
 | `type_text`, `submit`, `flip`, `focus`, `blur` | Use a field or a switch |
 | `back`, `swipe_back`, `pull`, `scroll_to` | Move around |
 | `wait(ms)`, `settle()` | Let timers and springs run |
-| `reply(module, status, body)` | Answer a call or a request (`"http"`, `"storage"`) |
+| `reply(module, status, body)` | Answer a call, a request or a question (`"http"`, `"storage"`, `"alert"`) |
 | `called(module, method)` | The arguments of the last call |
 | `has`, `text`, `prop`, `sketch` | Look at the screen |
+
+A finger that stays for half a second is a long press. A question from `cmds.ask` is answered with the number of the choice, and the first one is 0:
+
+```blood
+test "a long press asks before it removes" {
+    let t = native.Test.open<State, Msg>(State { people: ["Ada"] }, draw, on)
+    t.press("person")
+    t.wait(500.0)
+    t.release("person")
+    assert t.app.state.people.len() == 1
+    t.reply("alert", 1, "")
+    assert t.app.state.people.len() == 0
+}
+```
 
 `Test.open_in` takes an `Env`, for dark mode, Android or a small phone.
 
