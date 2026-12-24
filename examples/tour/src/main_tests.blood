@@ -1,0 +1,63 @@
+namespace app
+
+priv fn opened() -> native.Test<State, Msg> {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    t.reply("fonts", 200, "")
+    t
+}
+
+test "every page opens and goes back" {
+    let t = opened()
+    for i in 0..PAGES.len() {
+        t.tap("nav/home/page/$i")
+        assert t.has("nav/page/page")
+        t.back()
+        assert !t.has("nav/page")
+    }
+}
+
+test "the ball jumps and comes to rest" {
+    let t = opened()
+    t.tap("nav/home/page/0")
+    let floor = t.prop("nav/page/page/stage/curve/ball", "top")
+    t.tap("nav/page/page/jump")
+    t.settle()
+    assert t.prop("nav/page/page/stage/curve/ball", "top") != floor
+    t.tap("nav/page/page/jump")
+    t.settle()
+    assert t.prop("nav/page/page/stage/curve/ball", "top") == floor
+}
+
+test "only the rows on screen exist" {
+    let t = opened()
+    t.tap("nav/home/page/1")
+    assert t.has("nav/page/page/rows/0/row")
+    assert !t.has("nav/page/page/rows/500/row")
+    t.scroll_to("nav/page/page/rows", 29_000.0)
+    assert t.has("nav/page/page/rows/500/row")
+    assert !t.has("nav/page/page/rows/0/row")
+    t.tap("nav/page/page/head/far")
+    assert t.screen.commands[0].ends_with("scrollTo [0.0,289942.0,true]")
+}
+
+test "the sheet greets you and the alert closes it" {
+    let t = opened()
+    t.tap("nav/home/page/2")
+    t.tap("nav/page/page/open")
+    t.type_text("nav/sheet/page/name", "Ada")
+    assert t.text("nav/sheet/page/title") == "Hello, Ada"
+    t.tap("nav/sheet/page/ask")
+    t.reply("alert", 0, "Fine")
+    assert !t.has("nav/sheet")
+}
+
+test "back goes up one screen at a time" {
+    let t = opened()
+    t.tap("nav/home/page/4")
+    t.tap("nav/page/page/deeper")
+    t.tap("nav/deep2/page/deeper")
+    assert t.text("nav/deep3/page/stage/depth") == "3"
+    t.back()
+    assert !t.has("nav/deep3")
+    assert t.has("nav/deep2")
+}

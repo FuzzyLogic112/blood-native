@@ -1,0 +1,32 @@
+namespace app
+
+@derive(Copy)
+pub struct Look {
+    pub paper: native.Color
+    pub ink: native.Color
+    pub soft: native.Color
+    pub line: native.Color
+    pub blood: native.Color
+    pub deep: native.Color
+    pub anton: native.Font
+}
+
+pub fn Look.of(mut v: native.View<Msg>) -> Look {
+    let anton = v.font("Anton")
+    if v.env.dark {
+        Look { paper: native.rgb(0x0C0607), ink: native.rgb(0xFBE9EB), soft: native.rgb(0xA8979A), line: native.rgb(0x33262A), blood: native.rgb(0xE8233F), deep: native.rgb(0x7A0C1E), anton }
+    } else {
+        Look { paper: native.rgb(0xFFFFFF), ink: native.rgb(0x16090C), soft: native.rgb(0x75666A), line: native.rgb(0xEADDE0), blood: native.rgb(0xC4122F), deep: native.rgb(0x7A0C1E), anton }
+    }
+}
+
+pub const PAGE: native.Style = native.Style { flex: 1.0, padding_x: 24.0, padding_top: 4.0 }
+
+pub fn heading(mut v: native.View<Msg>, look: Look, words: str, note: str) {
+    v.text("heading", words, native.Style { font: look.anton, font_size: 92.0, line_height: 112.0, color: look.ink })
+    v.text("note", note, native.Style { font_size: 18.0, line_height: 25.0, color: look.soft })
+}
+
+pub fn Look.button(look: Look) -> native.Style {
+    native.Style { padding_y: 17.0, radius: 16.0, background: look.blood, color: native.WHITE, font_size: 18.0, weight: .Semibold, press_scale: 0.97 }
+}

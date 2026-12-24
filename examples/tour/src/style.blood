@@ -1,0 +1,30 @@
+namespace app
+
+@derive(Copy)
+struct Shape { width: f32, height: f32, radius: f32, tip: f32, turn: f32, shadow: f32 }
+
+const SHAPES: [Shape; 4] = [
+    Shape { width: 220.0, height: 220.0, radius: 110.0, tip: 8.0, turn: 45.0, shadow: 26.0 }
+    Shape { width: 230.0, height: 230.0, radius: 56.0, tip: 56.0, turn: 135.0, shadow: 40.0 }
+    Shape { width: 300.0, height: 120.0, radius: 60.0, tip: 60.0, turn: 165.0, shadow: 14.0 }
+    Shape { width: 210.0, height: 300.0, radius: 20.0, tip: 105.0, turn: 188.0, shadow: 30.0 }
+]
+
+pub fn style(s: State, mut v: native.View<Msg>, look: Look) {
+    let shape = SHAPES[s.look]
+    let bottom = v.env.bottom + 12.0
+    v.col("page", native.Style { padding_bottom: bottom, ..PAGE }) { v =>
+        heading(mut v, look, "STYLE", "Flexbox, gradients and shadows. A misspelled style doesn't compile.")
+        let width = v.spring("width", shape.width, native.BOUNCY)
+        let height = v.spring("height", shape.height, native.BOUNCY)
+        let radius = v.spring("radius", shape.radius, native.SMOOTH)
+        let tip = v.spring("tip", shape.tip, native.SMOOTH)
+        let turn = v.spring("turn", shape.turn, native.BOUNCY)
+        let shadow = v.spring("shadow", shape.shadow, native.SMOOTH)
+        v.col("stage", native.Style { flex: 1.0, align: .Center, justify: .Center }) { v =>
+            v.space("shape", native.Style { width, height, radius, radius_top_left: tip, rotate: turn, background: look.blood, gradient_to: look.deep, gradient_angle: 180.0 - turn, shadow_y: shadow * 0.6, shadow_blur: shadow * 1.6, shadow_color: look.blood.fade(0.55) })
+        }
+        v.text("code", "radius: ${radius.to_i64()}\nradius_top_left: ${tip.to_i64()}\nrotate: ${turn.to_i64()}", native.Style { font: .Mono, font_size: 17.0, line_height: 25.0, color: look.soft, margin_bottom: 18.0 })
+        v.button("next", "Next", .Look, look.button())
+    }
+}

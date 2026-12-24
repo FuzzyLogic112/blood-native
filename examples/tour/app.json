@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Tour",
+    "slug": "tour",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "scheme": "tour",
+    "ios": {
+      "bundleIdentifier": "dev.erkamyaman.bloodnative.tour",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "dev.erkamyaman.bloodnative.tour",
+      "adaptiveIcon": {
+        "backgroundColor": "#FBE9EB",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "blood-native"
+    ],
+    "icon": "./assets/icon.png"
+  }
+}

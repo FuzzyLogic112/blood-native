@@ -21,7 +21,7 @@ This is the Blood Native workspace: apps written in Blood that render real iOS a
 | `packages/blood-native/tools`, `bin`, `metro.js` | Compiling, the `blood-native` command, Metro |
 | `packages/blood-native/ios`, `android` | The Expo module around the native library |
 | `template` | What a new app starts as |
-| `examples` | `pint` (a full app), `news` (requests and a long list), `counter` |
+| `examples` | `tour` (one feature per page), `pint` (a full app), `news` (requests and a long list), `counter`, `speed` (measured against React Native) |
 
 ## Commands
 

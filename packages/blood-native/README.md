@@ -1,6 +1,8 @@
 # Blood Native
 
-Write iOS and Android apps in [Blood](https://blood-lang.org). You get real native views, built and run with [Expo](https://docs.expo.dev).
+Write iOS and Android apps in [Blood](https://blood-lang.org), the new compiled language by [Anomaly](https://github.com/anomalyco/blood). You get real native views, built and run with [Expo](https://docs.expo.dev).
+
+The language is theirs, this library is not. Blood Native is an independent project and is not affiliated with Anomaly.
 
 This is an early alpha. Names can change, and Blood itself is pre-alpha.
 
@@ -25,10 +27,10 @@ To build your own copy of the app instead of using Expo Go, you also need Xcode 
 namespace app
 
 @derive(Eq, std.Json)
-pub struct State { pints: u64 = 0 }
+pub struct State { taps: u64 = 0 }
 
 @derive(Eq)
-pub enum Msg { Give }
+pub enum Msg { Tap }
 
 const BUTTON: native.Style = native.Style {
     padding: 16.0, radius: 14.0, press_scale: 0.97
@@ -37,19 +39,19 @@ const BUTTON: native.Style = native.Style {
 
 pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
     match move msg {
-        .Give => {
-            s.pints += 1
+        .Tap => {
+            s.taps += 1
             cmds.haptic(.Success)
         }
     }
 }
 
 pub fn draw(s: State, mut v: native.View<Msg>) {
-    let size = v.spring("size", 90.0 + s.pints.to_f32() * 10.0, native.BOUNCY)
+    let size = v.spring("size", 90.0 + s.taps.to_f32() * 10.0, native.BOUNCY)
     v.col("page", native.Style { flex: 1.0, justify: .Center, padding: 24.0, gap: 16.0 }) { v =>
-        v.text("count", "${s.pints}", native.Style { font_size: size, weight: .Bold })
-        v.text("label", "pints given", native.Style { font_size: 20.0 })
-        v.button("give", "Give a pint", .Give, BUTTON)
+        v.text("count", "${s.taps}", native.Style { font_size: size, weight: .Bold })
+        v.text("label", "taps", native.Style { font_size: 20.0 })
+        v.button("tap", "Tap me", .Tap, BUTTON)
     }
 }
 ```
@@ -59,9 +61,9 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
 Its test runs on your computer, without a phone, with `npx blood-native test`:
 
 ```blood
-test "giving a pint counts it" {
+test "a tap counts" {
     let t = native.Test.open<State, Msg>(State {}, draw, on)
-    t.tap("page/give")
+    t.tap("page/tap")
     assert t.text("page/count") == "1"
     assert t.called("haptics", "play") == "[\"success\"]"
 }
@@ -88,7 +90,7 @@ In a release build, one update is less work than in React Native: 12.8 ms agains
 
 ## License
 
-MIT. Blood Native is an independent project. It is not made or endorsed by the authors of Blood, or by Expo, Meta or the authors of ng-native.
+MIT. Blood Native is not affiliated with, made or endorsed by Anomaly, who make Blood, or by Expo, Meta or the authors of ng-native.
 
 ### No crypto token
 

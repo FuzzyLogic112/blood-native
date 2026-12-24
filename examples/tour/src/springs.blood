@@ -1,0 +1,45 @@
+namespace app
+
+const NAMES: [str; 4] = ["SMOOTH", "SNAPPY", "BOUNCY", "YOURS"]
+const MOTIONS: [native.Motion; 4] = [native.SMOOTH, native.SNAPPY, native.BOUNCY, native.Motion { stiffness: 420.0, damping: 6.0 }]
+
+const DOTS: u64 = 46
+
+pub fn springs(s: State, mut v: native.View<Msg>, look: Look) {
+    let motion = MOTIONS[s.motion]
+    let bottom = v.env.bottom + 12.0
+    let floor = (v.env.height - v.env.top - v.env.bottom) * 0.44
+    v.col("page", native.Style { padding_bottom: bottom, ..PAGE }) { v =>
+        heading(mut v, look, "SPRINGS", "Physics in Blood, once per frame.")
+        v.col("stage", native.Style { flex: 1.0, justify: .Center }) { v =>
+            v.col("curve", native.Style { height: floor + 32.0 }) { v =>
+                curve(mut v, motion, floor, look)
+                let y = v.spring("ball", if s.up { 1.0 } else { 0.0 }, motion)
+                v.space("ball", native.Style { position: .Absolute, left: -8.0, top: floor - y * floor * 0.57 - 32.0, width: 64.0, height: 64.0, radius: 32.0, background: look.blood })
+            }
+        }
+        v.row("motions", native.Style { justify: .Between, margin_bottom: 18.0 }) { v =>
+            for i in 0..NAMES.len() {
+                v.button("$i", NAMES[i], .Motion(i), native.Style { font: look.anton, font_size: 25.0, line_height: 34.0, color: if i == s.motion { look.blood } else { look.soft } })
+            }
+        }
+        v.button("jump", "Jump", .Jump, look.button())
+    }
+}
+
+priv fn curve(mut v: native.View<Msg>, motion: native.Motion, floor: f32, look: Look) {
+    let step = (v.env.width - 72.0) / DOTS.to_f32()
+    let stiffness = v.spring("stiffness", motion.stiffness, native.SMOOTH)
+    let damping = v.spring("damping", motion.damping, native.SMOOTH)
+    let y: f32 = 0.0
+    let speed: f32 = 0.0
+    for i in 0..DOTS {
+        let far = i.to_f32() / DOTS.to_f32()
+        let size = 24.0 - 14.0 * far
+        v.space("$i", native.Style { position: .Absolute, left: 24.0 + i.to_f32() * step - size / 2.0, top: floor - y * floor * 0.57 - size / 2.0, width: size, height: size, radius: size / 2.0, background: look.blood.mix(look.line, far) })
+        for _ in 0..5 {
+            speed += ((1.0 - y) * stiffness - speed * damping) * 0.004
+            y += speed * 0.004
+        }
+    }
+}

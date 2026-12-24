@@ -1,0 +1,107 @@
+namespace app
+
+@derive(Eq, std.Json)
+pub struct State {
+    ready: bool = false
+    open: i64 = -1
+    motion: u64 = 3
+    up: bool = false
+    look: u64 = 0
+    sheet: bool = false
+    name: str = ""
+    loud: bool = true
+    late: bool = false
+    depth: u64 = 1
+}
+
+@derive(Eq)
+pub enum Msg {
+    Ready
+    Open(i64)
+    Close
+    Motion(u64)
+    Jump
+    Far
+    Look
+    Sheet(bool)
+    Name(str)
+    Loud(bool)
+    Late(bool)
+    Ask
+    Fine
+    Deeper
+    Buzz(native.Haptic)
+}
+
+pub const PAGES: [str; 6] = ["SPRINGS", "LISTS", "SHEETS", "STYLE", "SCREENS", "HAPTICS"]
+
+pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
+    match move msg {
+        .Ready => { s.ready = true }
+        .Open(page) => {
+            s.open = page
+            s.depth = 1
+        }
+        .Close => { if s.depth > 1 { s.depth -= 1 } else { s.open = -1 } }
+        .Motion(i) => {
+            s.motion = i
+            s.up = !s.up
+        }
+        .Jump => {
+            s.up = !s.up
+            cmds.haptic(.Light)
+        }
+        .Far => { cmds.scroll_to("nav/page/page/rows", 4999.0 * ROW) }
+        .Look => {
+            s.look = (s.look + 1) % 4
+            cmds.haptic(.Select)
+        }
+        .Sheet(on) => { s.sheet = on }
+        .Name(text) => { s.name = move text }
+        .Loud(on) => { s.loud = on }
+        .Late(on) => { s.late = on }
+        .Ask => {
+            cmds.ask("A real alert", "Drawn by the phone, answered in Blood.", [native.Choice<Msg> { label: "Fine", msg: .Fine }])
+        }
+        .Fine => { s.sheet = false }
+        .Deeper => { s.depth += 1 }
+        .Buzz(kind) => { cmds.haptic(kind) }
+    }
+}
+
+pub fn draw(s: State, mut v: native.View<Msg>) {
+    if !s.ready {
+        v.call("fonts", "fonts", "load", "[]") { move _ => .Ready }
+        return
+    }
+    let look = Look.of(mut v)
+    v.stack("nav") { v =>
+        v.screen("home", native.Screen { header: false, background: look.paper }) { v => home(mut v, look) }
+        if s.open < 0 { return }
+        let page = s.open.to_u64()
+        let bar = native.Screen { tint: look.blood, background: look.paper }
+        v.screen("page", bar) { v =>
+            v.on_back(.Close)
+            match page {
+                0 => springs(s, mut v, look)
+                1 => lists(mut v, look)
+                2 => sheets(mut v, look)
+                3 => style(s, mut v, look)
+                4 => screens(1, mut v, look)
+                _ => haptics(mut v, look)
+            }
+        }
+        for i in 2..s.depth + 1 {
+            v.screen("deep$i", native.Screen { tint: look.blood, background: look.paper }) { v =>
+                v.on_back(.Close)
+                screens(i, mut v, look)
+            }
+        }
+        if s.sheet {
+            v.screen("sheet", native.Screen { presentation: .Sheet, half: true }) { v =>
+                v.on_back(.Sheet(false))
+                form(s, mut v, look)
+            }
+        }
+    }
+}

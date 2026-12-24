@@ -16,39 +16,45 @@
 <a href="#limits"><img src="https://img.shields.io/badge/status-early_alpha-C4122F?style=flat&labelColor=16090C" alt="Early alpha"></a>
 </p>
 
-[Blood](https://blood-lang.org) is a young compiled language. Blood Native draws a Blood program straight onto React Native's Fabric renderer, so your screen is made of real iOS and Android views and React is never in the render path. You create, run, hot reload and build the app with Expo.
+[Blood](https://blood-lang.org) is a new compiled language by [Anomaly](https://github.com/anomalyco/blood). That is the whole point of this project: you write a phone app in their language. The screens, the logic, the motion and the tests are all Blood.
+
+Blood Native draws your program straight onto React Native's Fabric renderer, so your screen is made of real iOS and Android views and React is never in the render path. You create, run, hot reload and build the app with Expo.
+
+> The language is theirs, this library is not. Blood Native is an independent project and is not affiliated with Anomaly.
 
 <table>
 <tr>
 <td width="33%" valign="top">
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/assets/pint-home-ios-dark.png">
-<img src="docs/assets/pint-home-ios.png" width="250" alt="Pint, a blood donation diary, on an iPhone: a blood bag, the days until the next donation and the list of past ones">
+<source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-springs-dark.png">
+<img src="docs/assets/tour-springs.png" width="250" alt="A page called Springs on an iPhone: a red ball, the curve of its jump as a line of dots, four kinds of spring and a Jump button">
 </picture><br>
-<b>Pint</b><br>
-A donation diary with screens, a sheet, a form and springs. The whole app is Blood.<br>
-<a href="examples/pint">See the code</a>
+<b>Springs</b><br>
+Motion is plain Blood. The physics runs in your compiled code, frame by frame.<br>
+<a href="examples/tour/src/springs.blood">See the code</a>
 </td>
 <td width="33%" valign="top">
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/assets/pint-log-dark.png">
-<img src="docs/assets/pint-log.png" width="250" alt="The sheet for a new donation on Android, with the keyboard open">
+<source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-lists-dark.png">
+<img src="docs/assets/tour-lists.png" width="250" alt="A page called Lists on an iPhone, at row 5000 of 10,000, with a red bar in each row">
+</picture><br>
+<b>Lists</b><br>
+10,000 rows. Only the ones on screen exist, and row 5000 is one tap away.<br>
+<a href="examples/tour/src/lists.blood">See the code</a>
+</td>
+<td width="33%" valign="top">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-sheets-dark.png">
+<img src="docs/assets/tour-sheets.png" width="250" alt="A sheet over a page called Sheets on an iPhone, with the greeting Hello, Ada, a text field, two switches and a button">
 </picture><br>
 <b>Native parts</b><br>
-The sheet, the text field and the switch are real controls, not drawings of them.<br>
-<a href="docs/GUIDE.md#screens">Screens in the guide</a>
-</td>
-<td width="33%" valign="top">
-<picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/assets/news-dark.png">
-<img src="docs/assets/news.png" width="250" alt="A news reader on Android with a long list of stories">
-</picture><br>
-<b>News</b><br>
-500 stories in one list. Only the rows on screen exist, and only they ask for data.<br>
-<a href="examples/news">See the code</a>
+The sheet, the text field, the switches and the alert are the phone's own.<br>
+<a href="examples/tour/src/sheets.blood">See the code</a>
 </td>
 </tr>
 </table>
+
+<p align="center"><sub>Three pages of <a href="examples/tour">Tour</a>, the example that shows one feature per page, on an iPhone simulator.</sub></p>
 
 [Start](#start) · [An app](#an-app) · [Hot reload](#hot-reload) · [What you get](#what-you-get) · [Where it runs](#where-it-runs) · [Speed](#speed) · [How it works](#how-it-works) · [Limits](#limits) · [Guide](docs/GUIDE.md)
 
@@ -75,10 +81,10 @@ To build your own copy of the app instead of using Expo Go, you also need Xcode 
 namespace app
 
 @derive(Eq, std.Json)
-pub struct State { pints: u64 = 0 }
+pub struct State { taps: u64 = 0 }
 
 @derive(Eq)
-pub enum Msg { Give }
+pub enum Msg { Tap }
 
 const BUTTON: native.Style = native.Style {
     padding: 16.0, radius: 14.0, press_scale: 0.97
@@ -87,19 +93,19 @@ const BUTTON: native.Style = native.Style {
 
 pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
     match move msg {
-        .Give => {
-            s.pints += 1
+        .Tap => {
+            s.taps += 1
             cmds.haptic(.Success)
         }
     }
 }
 
 pub fn draw(s: State, mut v: native.View<Msg>) {
-    let size = v.spring("size", 90.0 + s.pints.to_f32() * 10.0, native.BOUNCY)
+    let size = v.spring("size", 90.0 + s.taps.to_f32() * 10.0, native.BOUNCY)
     v.col("page", native.Style { flex: 1.0, justify: .Center, padding: 24.0, gap: 16.0 }) { v =>
-        v.text("count", "${s.pints}", native.Style { font_size: size, weight: .Bold })
-        v.text("label", "pints given", native.Style { font_size: 20.0 })
-        v.button("give", "Give a pint", .Give, BUTTON)
+        v.text("count", "${s.taps}", native.Style { font_size: size, weight: .Bold })
+        v.text("label", "taps", native.Style { font_size: 20.0 })
+        v.button("tap", "Tap me", .Tap, BUTTON)
     }
 }
 ```
@@ -109,9 +115,9 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
 Its test runs on your computer, without a phone:
 
 ```blood
-test "giving a pint counts it" {
+test "a tap counts" {
     let t = native.Test.open<State, Msg>(State {}, draw, on)
-    t.tap("page/give")
+    t.tap("page/tap")
     assert t.text("page/count") == "1"
     assert t.called("haptics", "play") == "[\"success\"]"
 }
@@ -140,7 +146,7 @@ Save a `.blood` file and the phone follows, with its state kept. In Expo Go on a
 | --- | --- |
 | Do I need to know React Native? | No. Its layout documentation helps, because the style names are nearly the same. |
 | Can I use React components? | No. React never runs. Expo's native modules work. |
-| Which apps should I read first? | [`counter`](examples/counter) is 34 lines, [`news`](examples/news) is 160, [`pint`](examples/pint) is 501. |
+| Which apps should I read first? | [`counter`](examples/counter) is 34 lines and [`news`](examples/news) is 160. [`tour`](examples/tour) shows one feature per page in 312, and [`pint`](examples/pint) is a whole app in 501. |
 | Can my coding agent write this? | Every new app has an [`AGENTS.md`](template/AGENTS.md) that explains Blood and this library. |
 | Do I need a Mac? | For iOS builds, yes. |
 
@@ -150,8 +156,8 @@ What was tried so far, on one Mac:
 
 | | iOS | Android |
 | --- | --- | --- |
-| Expo Go | Simulator, iOS 27.2: a new app, Pint, hot reload | Emulator, Android 16: a new app, Pint, hot reload |
-| Release build | Simulator, iOS 27.2: Pint and News as machine code | Emulator, Android 16: Pint, News and Counter as machine code |
+| Expo Go | Simulator, iOS 27.2: a new app, Tour, Pint, hot reload | Emulator, Android 16: a new app, Pint, hot reload |
+| Release build | Simulator, iOS 27.2: Pint and News as machine code | Emulator, Android 16: Tour, Pint, News and Counter as machine code |
 | A real phone | Not tried yet | Not tried yet |
 
 In the Android release build of Pint, the compiled app with its logic, view tree, diff and springs is a library of 384 KB. The rest of the 30 MB is React Native, Expo and the JavaScript copy.
@@ -223,14 +229,65 @@ Don't build something that has to be safe on this yet: [what to know first, and 
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has the setup and the tests. Please read the [code of conduct](CODE_OF_CONDUCT.md).
 
-<p align="center">Made in Türkiye 🇹🇷 by <a href="https://github.com/erkamyaman">erKam Yaman</a></p>
+## Sponsors
+
+<p align="center">
+  Made in Türkiye 🇹🇷 by <a href="https://github.com/erkamyaman">erKam Yaman</a><br>
+  X: <a href="https://x.com/erkamyaman_ng">@erkamyaman_ng</a><br>
+  Blood Native is free and open source. If it helps your work, sponsoring keeps it going.
+</p>
+
+<p align="center"><sub>Your safety comes first: sponsors get a logo and a link here, and a shout-out on social media. No paid recommendations and no setup guides for third-party AI API resellers, so nothing here steers your code, keys or data somewhere you didn't choose.</sub></p>
+
+<p align="center"><sub><b>There is no Blood Native coin or token.</b> Anyone offering or selling one is not affiliated with this project or with me, so don't trust anything shady or dodgy that uses these names.</sub></p>
+
+<p align="center">
+  <a href="https://coderabbit.link/er-kam">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/sponsors/coderabbit-dark.svg">
+      <img src="docs/assets/sponsors/coderabbit-light.svg" width="800" alt="Company sponsor: CodeRabbit">
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://www.hydralabs.ai/pricing" rel="sponsored">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/sponsors/hydralabs-dark.svg">
+      <img src="docs/assets/sponsors/hydralabs-light.svg" width="800" alt="Company sponsor: HydraLabs">
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://www.atakdomain.com/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/sponsors/atak-domain-dark.svg">
+      <img src="docs/assets/sponsors/atak-domain-light.svg" width="800" alt="Domain sponsor: Atak Domain">
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/sponsors/erkamyaman">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/sponsors/sponsors-dark.svg">
+      <img src="docs/assets/sponsors/sponsors-light.svg" width="800" alt="Sponsors: Santosh Yadav, Hakan Soytürk, Ali Yilmaz, Ashley Hunter, Fatih Uzuntaş, bugrcvi, starwish.ing, omerrgoren">
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/sponsors/erkamyaman"><img src="https://img.shields.io/badge/Become_a_sponsor-%E2%9D%A4-db61a2?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Become a sponsor"></a>
+  <a href="https://buymeacoffee.com/erkamyaman"><img src="https://img.shields.io/badge/Buy_me_a_coffee-%E2%98%95-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
+</p>
+
+<p align="center">Sponsoring as a company, or anything else? <a href="mailto:hello@rustanything.ai">hello@rustanything.ai</a></p>
 
 ## License
 
 [MIT](LICENSE)
 
-Blood Native is an independent project. It is not made or endorsed by the authors of Blood, or by Expo, Meta or the authors of ng-native.
+Blood Native is an independent project. It is not affiliated with, made or endorsed by Anomaly, who make Blood, or by Expo, Meta or the authors of ng-native.
 
-### No crypto token
-
-Blood Native has no coin or token and never will. A token using its name or mine is not ours. Please don't buy it.
+The logo and the pictures are set in [Anton](https://github.com/googlefonts/AntonFont), the font of Blood's own wordmark, and [OpenMono](https://github.com/anomalyco/openmono), Anomaly's font for code. Both are under the SIL Open Font License.
