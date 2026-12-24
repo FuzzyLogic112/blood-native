@@ -20,6 +20,17 @@ Each time you open the app it measures the next of four, and shows the medians a
 | Change the number in 1 row | 100 times |
 | Change the number in all 500 rows | 100 times |
 
+The results of a release build on an iPhone 18 Pro simulator on an M4 Mac, the middle of three to six launches:
+
+| | Open 500 rows | Change 1 row | Change all 500 rows |
+| --- | --- | --- | --- |
+| **Blood Native** | 12.8 ms | 5.9 ms | 8.4 ms |
+| React Native, rows in `memo` | 21.1 ms | 8.3 ms | 18.6 ms |
+| React Native, plain rows | 21.3 ms | 14.4 ms | 18.2 ms |
+| Blood Native as JavaScript, as in Expo Go | 50.4 ms | 28.6 ms | 39.4 ms |
+
+[`examples/bench`](../bench) has more: a long list, a search and moving cells.
+
 **What is measured.** Time on the JavaScript thread, from the change until React Native has the new tree, with its layout done. For React Native that is `setState`, the render and the commit, up to `useLayoutEffect`. For Blood Native it is one step: `on`, `draw`, the comparison and the calls to Fabric. Every update waits until the one before it is on the screen.
 
 **What is not.** Drawing the views and scrolling, which is the same native code in both. The start of the app, memory and a real phone.
